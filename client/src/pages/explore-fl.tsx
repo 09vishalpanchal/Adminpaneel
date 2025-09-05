@@ -114,6 +114,7 @@ interface FreelancerApiResponse {
 export default function ExploreFlPage() {
   const [limit, setLimit] = useState("20");
   const [savedProjects, setSavedProjects] = useState<Set<number>>(new Set());
+  const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -234,6 +235,34 @@ export default function ExploreFlPage() {
     if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
     if (minutes > 0) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
     return "Just now";
+  };
+
+  const truncateDescription = (text: string, maxLength: number = 200) => {
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength).trim() + "...";
+  };
+
+  const formatDescription = (text: string) => {
+    return text
+      .split('\n')
+      .map((line, index) => (
+        <span key={index}>
+          {line}
+          {index < text.split('\n').length - 1 && <br />}
+        </span>
+      ));
+  };
+
+  const toggleDescription = (projectId: number) => {
+    setExpandedDescriptions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(projectId)) {
+        newSet.delete(projectId);
+      } else {
+        newSet.add(projectId);
+      }
+      return newSet;
+    });
   };
 
   if (error) {
@@ -380,11 +409,32 @@ export default function ExploreFlPage() {
                             );
                           })()}
 
-                          {/* Full Project Description */}
+                          {/* Project Description */}
                           <div className="mb-4">
-                            <h4 className="font-medium mb-2">Full Description:</h4>
-                            <div className="text-muted-foreground text-sm bg-background border rounded-md p-3 max-h-40 overflow-y-auto" data-testid={`project-description-${project.id}`}>
-                              {project.description || project.preview_description || "No description available"}
+                            <h4 className="font-medium mb-2">Description:</h4>
+                            <div className="text-muted-foreground text-sm bg-background border rounded-md p-3" data-testid={`project-description-${project.id}`}>
+                              {(() => {
+                                const description = project.description || project.preview_description || "No description available";
+                                const isExpanded = expandedDescriptions.has(project.id);
+                                const shouldShowToggle = description.length > 200;
+                                
+                                return (
+                                  <>
+                                    <div className="whitespace-pre-wrap break-words">
+                                      {isExpanded ? formatDescription(description) : formatDescription(truncateDescription(description))}
+                                    </div>
+                                    {shouldShowToggle && (
+                                      <button
+                                        onClick={() => toggleDescription(project.id)}
+                                        className="mt-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium text-xs"
+                                        data-testid={`button-${isExpanded ? 'less' : 'more'}-${project.id}`}
+                                      >
+                                        {isExpanded ? "Show Less" : "Show More"}
+                                      </button>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                           </div>
 
