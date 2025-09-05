@@ -447,7 +447,7 @@ export default function ExploreFlPage() {
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                             <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800">
                               <DollarSign className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
-                              <span className="text-green-700 dark:text-green-300 font-medium">{project.type === 'FIXED' ? 'Fixed' : 'Hourly'}: {formatBudget(project.currency, project.budget)}</span>
+                              <span className="text-green-700 dark:text-green-300 font-medium">{formatBudget(project.currency, project.budget)}</span>
                             </div>
                             <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800">
                               <User className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
@@ -485,15 +485,6 @@ export default function ExploreFlPage() {
                             </div>
                           )}
 
-                          {/* Bid stats */}
-                          {project.bid_stats && (
-                            <div className="mt-3 text-sm text-muted-foreground">
-                              {project.bid_stats.bid_count} bid{project.bid_stats.bid_count !== 1 ? 's' : ''}
-                              {project.bid_stats.bid_avg && (
-                                <span> • Avg bid: {formatAverageBid(project.bid_stats.bid_avg, project.currency)}</span>
-                              )}
-                            </div>
-                          )}
                         </div>
 
                         {/* Save button */}
