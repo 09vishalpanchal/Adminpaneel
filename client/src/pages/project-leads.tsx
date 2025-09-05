@@ -347,7 +347,7 @@ export default function ProjectLeadsPage() {
                                 </Badge>
                               )}
                             </div>
-                          </div>
+                          )}
 
                         </div>
 
