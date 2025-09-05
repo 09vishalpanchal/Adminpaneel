@@ -17,6 +17,7 @@ interface FreelancerProject {
   preview_description: string;
   description: string;
   type: string;
+  owner_id: number;
   currency: {
     code: string;
     sign: string;
@@ -147,8 +148,8 @@ export default function ExploreFlPage() {
       console.log("Projects:", projects.length);
       console.log("Users:", Object.keys(users).length);
       if (projects.length > 0) {
-        console.log("First project owner ID:", projects[0]?.owner?.id);
-        console.log("First user data:", getFullUserData(projects[0]?.owner?.id));
+        console.log("First project owner_id:", projects[0]?.owner_id);
+        console.log("First user data:", getFullUserData(projects[0]?.owner_id));
       }
     }
   }, [projectsResponse, projects, users]);
@@ -336,10 +337,10 @@ export default function ExploreFlPage() {
 
                           {/* User Information */}
                           {(() => {
-                            const fullUser = getFullUserData(project.owner?.id);
+                            const fullUser = getFullUserData(project.owner_id);
                             const userToShow = fullUser || project.owner;
                             
-                            console.log("Project owner:", project.owner);
+                            console.log("Project owner_id:", project.owner_id);
                             console.log("Full user:", fullUser);
                             console.log("User to show:", userToShow);
                             
