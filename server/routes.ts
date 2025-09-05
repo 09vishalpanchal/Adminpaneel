@@ -131,7 +131,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/freelancer/projects", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
       const limit = req.query.limit || "20";
-      const freelancerUrl = `https://www.freelancer.com/api/projects/0.1/projects/active?limit=${limit}&full_description=true&job_details=true&local_details=true&location_details=true&upgrade_details=true&user_country_details=true&user_details=true&user_employer_reputation=true&user_status=true&jobs%5B%5D=17&jobs%5B%5D=69&jobs%5B%5D=75&jobs%5B%5D=120&jobs%5B%5D=137&jobs%5B%5D=454&jobs%5B%5D=502&jobs%5B%5D=788&jobs%5B%5D=872&jobs%5B%5D=1031&jobs%5B%5D=2723&jobs%5B%5D=2839&languages%5B%5D=en&sort_field=submitdate&webapp=1&compact=true&new_errors=true&new_pools=true`;
+      const freelancerUrl = `https://www.freelancer.com/api/projects/0.1/projects/active?limit=${limit}&full_description=true&job_details=true&local_details=true&location_details=true&upgrade_details=true&user_avatar=true&user_country_details=true&user_details=true&user_employer_reputation=true&user_status=true&jobs%5B%5D=17&jobs%5B%5D=69&jobs%5B%5D=75&jobs%5B%5D=120&jobs%5B%5D=137&jobs%5B%5D=454&jobs%5B%5D=502&jobs%5B%5D=788&jobs%5B%5D=872&jobs%5B%5D=1031&jobs%5B%5D=2723&jobs%5B%5D=2839&languages%5B%5D=en&sort_field=submitdate&webapp=1&compact=true&new_errors=true&new_pools=true`;
       
       const response = await fetch(freelancerUrl);
       const data = await response.json();

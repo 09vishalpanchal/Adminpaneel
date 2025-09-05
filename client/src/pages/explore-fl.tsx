@@ -31,6 +31,8 @@ interface FreelancerProject {
     username: string;
     public_name?: string;
     display_name?: string;
+    avatar_32_url?: string;
+    avatar_large_url?: string;
     country: {
       name: string;
     };
@@ -120,15 +122,8 @@ export default function ExploreFlPage() {
   const { data: projectsResponse, isLoading, error } = useQuery({
     queryKey: ["/api/freelancer/projects", { limit }],
     queryFn: async () => {
-      try {
-        const response = await apiRequest("GET", `/api/freelancer/projects?limit=${limit}`, undefined);
-        const data = await response.json();
-        console.log("API Response:", data); // Debug log
-        return data;
-      } catch (err) {
-        console.error("Fetch error:", err);
-        throw err;
-      }
+      const response = await apiRequest("GET", `/api/freelancer/projects?limit=${limit}`, undefined);
+      return response.json();
     },
     retry: 1,
   });
@@ -142,17 +137,6 @@ export default function ExploreFlPage() {
     return users[ownerId.toString()] || null;
   };
 
-  // Debug logs
-  useEffect(() => {
-    if (projectsResponse) {
-      console.log("Projects:", projects.length);
-      console.log("Users:", Object.keys(users).length);
-      if (projects.length > 0) {
-        console.log("First project owner_id:", projects[0]?.owner_id);
-        console.log("First user data:", getFullUserData(projects[0]?.owner_id));
-      }
-    }
-  }, [projectsResponse, projects, users]);
 
   // Check which projects are already saved
   useEffect(() => {
@@ -340,16 +324,19 @@ export default function ExploreFlPage() {
                             const fullUser = getFullUserData(project.owner_id);
                             const userToShow = fullUser || project.owner;
                             
-                            console.log("Project owner_id:", project.owner_id);
-                            console.log("Full user:", fullUser);
-                            console.log("User to show:", userToShow);
                             
                             return (
                               <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
                                 <div className="flex items-center mb-3">
                                   <Avatar className="w-8 h-8 mr-3">
                                     <AvatarImage 
-                                      src={fullUser?.avatar?.avatar_64_url || fullUser?.profile_image} 
+                                      src={
+                                        fullUser?.avatar?.avatar_64_url || 
+                                        fullUser?.avatar?.avatar_32_url || 
+                                        fullUser?.profile_image ||
+                                        project.owner?.avatar_32_url ||
+                                        project.owner?.avatar_large_url
+                                      } 
                                       alt={fullUser?.display_name || userToShow?.username || "User"}
                                     />
                                     <AvatarFallback>
