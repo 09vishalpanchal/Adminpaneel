@@ -116,18 +116,15 @@ export default function ProjectLeadsPage() {
             : (projects as Project[]).map((project: Project) => {
                 const currency = project.currency as any;
                 const budget = project.budget as any;
-                const owner = project.owner as any;
-                const jobs = project.jobs as any[];
-                const location = project.location as any;
                 const bidStats = project.bid_stats as any;
 
                 return (
-                  <Card key={project.id} className="hover:shadow-md transition-shadow">
+                  <Card key={project.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-blue-950/30">
                     <CardContent className="p-6">
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-2">
-                            <h3 className="text-lg font-semibold" data-testid={`project-title-${project.id}`}>
+                            <h3 className="text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent group-hover:from-purple-600 group-hover:to-blue-600 transition-all duration-300" data-testid={`project-title-${project.id}`}>
                               {project.title}
                             </h3>
                             <div className="text-xs text-muted-foreground">
@@ -138,87 +135,70 @@ export default function ProjectLeadsPage() {
                           {/* Project badges */}
                           <div className="flex space-x-2 mb-3">
                             {project.featured && (
-                              <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                              <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs shadow-lg">
                                 Featured
                               </Badge>
                             )}
                             {project.urgent && (
-                              <Badge variant="destructive">Urgent</Badge>
+                              <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs shadow-lg">Urgent</Badge>
                             )}
-                            {project.type && <Badge variant="outline">{project.type}</Badge>}
+                            {project.type && <Badge className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs shadow-lg">{project.type}</Badge>}
                           </div>
 
-                          <p className="text-muted-foreground mb-4 line-clamp-3" data-testid={`project-description-${project.id}`}>
-                            {project.preview_description || project.description}
-                          </p>
+                          <div className="mb-4 p-3 bg-gradient-to-br from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-800 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm">
+                            <p className="text-muted-foreground text-sm line-clamp-3" data-testid={`project-description-${project.id}`}>
+                              {project.description || "No description available"}
+                            </p>
+                          </div>
 
                           {/* Project details */}
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                            <div className="flex items-center text-muted-foreground">
-                              <DollarSign className="w-4 h-4 mr-2" />
-                              <span>{formatBudget(currency, budget)}</span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800">
+                              <DollarSign className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
+                              <span className="text-green-700 dark:text-green-300 font-medium">{project.type === 'FIXED' ? 'Fixed' : 'Hourly'}: {formatBudget(currency, budget)}</span>
                             </div>
-                            <div className="flex items-center text-muted-foreground">
-                              <User className="w-4 h-4 mr-2" />
-                              <span>{owner?.username || "Anonymous"}</span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800">
+                              <User className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
+                              <span className="text-blue-700 dark:text-blue-300 font-medium">Avg Bid: {bidStats?.bid_avg ? `${currency?.sign || '$'}${bidStats.bid_avg}` : 'N/A'}</span>
                             </div>
-                            <div className="flex items-center text-muted-foreground">
-                              <MapPin className="w-4 h-4 mr-2" />
-                              <span>
-                                {location?.country?.name || owner?.country?.name || "Remote"}
-                              </span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/30 dark:to-pink-950/30 border border-purple-200 dark:border-purple-800">
+                              <User className="w-4 h-4 mr-2 text-purple-600 dark:text-purple-400" />
+                              <span className="text-purple-700 dark:text-purple-300 font-medium">Total Bids: {bidStats?.bid_count || 0}</span>
                             </div>
-                            <div className="flex items-center text-muted-foreground">
-                              <Clock className="w-4 h-4 mr-2" />
-                              <span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-950/30 dark:to-red-950/30 border border-orange-200 dark:border-orange-800">
+                              <Clock className="w-4 h-4 mr-2 text-orange-600 dark:text-orange-400" />
+                              <span className="text-orange-700 dark:text-orange-300 font-medium">
                                 {project.submitdate ? formatTimeAgo(project.submitdate) : "Unknown"}
                               </span>
                             </div>
                           </div>
 
-                          {/* Skills/Jobs */}
-                          {jobs && jobs.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-1">
-                              {jobs.slice(0, 5).map((job: any) => (
-                                <Badge key={job.id} variant="secondary" className="text-xs">
-                                  {job.name}
-                                </Badge>
-                              ))}
-                              {jobs.length > 5 && (
-                                <Badge variant="secondary" className="text-xs">
-                                  +{jobs.length - 5} more
-                                </Badge>
-                              )}
+                          {/* Project IDs */}
+                          <div className="mt-3 p-2 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                              <div><span className="text-muted-foreground">Project ID:</span> <span className="font-medium">{project.freelancerId}</span></div>
+                              <div><span className="text-muted-foreground">Owner ID:</span> <span className="font-medium">{project.ownerId}</span></div>
                             </div>
-                          )}
+                          </div>
 
-                          {/* Bid stats */}
-                          {bidStats && (
-                            <div className="mt-3 text-sm text-muted-foreground">
-                              {bidStats.bid_count} bid{bidStats.bid_count !== 1 ? 's' : ''}
-                              {bidStats.bid_avg && (
-                                <span> • Avg bid: {currency?.sign}{bidStats.bid_avg}</span>
-                              )}
-                            </div>
-                          )}
                         </div>
 
                         {/* Action buttons */}
                         <div className="flex space-x-2 ml-4">
                           <Button
-                            variant="outline"
                             size="sm"
                             onClick={() => window.open(`https://www.freelancer.com/projects/${project.freelancerId}`, '_blank')}
+                            className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-indigo-600 hover:to-blue-700 text-white shadow-lg transform hover:scale-105 transition-all duration-300"
                             data-testid={`button-view-${project.id}`}
                           >
                             <ExternalLink className="w-4 h-4 mr-2" />
                             View
                           </Button>
                           <Button
-                            variant="destructive"
                             size="sm"
                             onClick={() => handleDeleteProject(project)}
                             disabled={deleteProjectMutation.isPending}
+                            className="bg-gradient-to-r from-red-500 to-pink-600 hover:from-pink-600 hover:to-red-700 text-white shadow-lg transform hover:scale-105 transition-all duration-300"
                             data-testid={`button-delete-${project.id}`}
                           >
                             <Trash2 className="w-4 h-4 mr-2" />

@@ -161,29 +161,30 @@ export default function ExploreFlPage() {
     }
   }, [projects]);
 
-  // Save project mutation
+  // Save project mutation - optimized to save only essential data
   const saveProjectMutation = useMutation({
     mutationFn: async (project: FreelancerProject) => {
       const projectData = {
         freelancerId: project.id,
+        ownerId: project.owner_id,
         title: project.title,
-        description: project.description,
-        preview_description: project.preview_description,
+        description: project.description || project.preview_description || "",
         type: project.type,
-        currency: project.currency,
-        budget: project.budget,
-        owner: project.owner,
-        jobs: project.jobs,
+        currency: {
+          code: project.currency?.code || "",
+          sign: project.currency?.sign || "$"
+        },
+        budget: {
+          minimum: project.budget?.minimum || 0,
+          maximum: project.budget?.maximum || 0
+        },
+        bid_stats: {
+          bid_count: project.bid_stats?.bid_count || 0,
+          bid_avg: project.bid_stats?.bid_avg || 0
+        },
         submitdate: new Date(project.submitdate * 1000).toISOString(),
-        featured: project.featured,
-        urgent: project.urgent,
-        hidebids: project.hidebids,
-        nonpublic: false,
-        bid_stats: project.bid_stats,
-        location: project.location,
-        local: project.local,
-        language: project.language,
-        upgrades: null,
+        featured: project.featured || false,
+        urgent: project.urgent || false,
       };
 
       const response = await apiRequest("POST", "/api/projects", projectData);
@@ -326,25 +327,25 @@ export default function ExploreFlPage() {
                 const isSaving = saveProjectMutation.isPending;
 
                 return (
-                  <Card key={project.id} className="hover:shadow-md transition-shadow">
+                  <Card key={project.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-blue-950/30">
                     <CardContent className="p-6">
                       <div className="flex justify-between items-start mb-4">
                         <div className="flex-1">
-                          <h3 className="text-lg font-semibold mb-2" data-testid={`project-title-${project.id}`}>
+                          <h3 className="text-lg font-semibold mb-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent group-hover:from-purple-600 group-hover:to-blue-600 transition-all duration-300" data-testid={`project-title-${project.id}`}>
                             {project.title}
                           </h3>
                           
                           {/* Project badges */}
                           <div className="flex space-x-2 mb-3">
                             {project.featured && (
-                              <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+                              <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs shadow-lg">
                                 Featured
                               </Badge>
                             )}
                             {project.urgent && (
-                              <Badge variant="destructive">Urgent</Badge>
+                              <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs shadow-lg">Urgent</Badge>
                             )}
-                            <Badge variant="outline">{project.type}</Badge>
+                            <Badge className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs shadow-lg">{project.type}</Badge>
                           </div>
 
                           {/* User Information */}
@@ -361,7 +362,7 @@ export default function ExploreFlPage() {
                             
                             
                             return (
-                              <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
+                              <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
                                 <div className="flex items-center mb-3">
                                   <Avatar className="w-8 h-8 mr-3">
                                     <AvatarImage 
@@ -416,7 +417,7 @@ export default function ExploreFlPage() {
                           {/* Project Description */}
                           <div className="mb-4">
                             <h4 className="font-medium mb-2">Description:</h4>
-                            <div className="text-muted-foreground text-sm bg-background border rounded-md p-3" data-testid={`project-description-${project.id}`}>
+                            <div className="text-muted-foreground text-sm bg-gradient-to-br from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-800 border border-slate-200 dark:border-slate-700 rounded-md p-3 shadow-sm" data-testid={`project-description-${project.id}`}>
                               {(() => {
                                 const description = project.description || project.preview_description || "No description available";
                                 const isExpanded = expandedDescriptions.has(project.id);
@@ -430,7 +431,7 @@ export default function ExploreFlPage() {
                                     {shouldShowToggle && (
                                       <button
                                         onClick={() => toggleDescription(project.id)}
-                                        className="mt-2 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium text-xs"
+                                        className="mt-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent hover:from-purple-600 hover:to-blue-600 font-medium text-xs transition-all duration-300"
                                         data-testid={`button-${isExpanded ? 'less' : 'more'}-${project.id}`}
                                       >
                                         {isExpanded ? "Show Less" : "Show More"}
@@ -444,34 +445,40 @@ export default function ExploreFlPage() {
 
                           {/* Project details */}
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                            <div className="flex items-center text-muted-foreground">
-                              <DollarSign className="w-4 h-4 mr-2" />
-                              <span>{project.type === 'FIXED' ? 'Fixed' : 'Hourly'}: {formatBudget(project.currency, project.budget)}</span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800">
+                              <DollarSign className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
+                              <span className="text-green-700 dark:text-green-300 font-medium">{project.type === 'FIXED' ? 'Fixed' : 'Hourly'}: {formatBudget(project.currency, project.budget)}</span>
                             </div>
-                            <div className="flex items-center text-muted-foreground">
-                              <User className="w-4 h-4 mr-2" />
-                              <span>Avg Bid: {formatAverageBid(project.bid_stats?.bid_avg, project.currency)}</span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800">
+                              <User className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
+                              <span className="text-blue-700 dark:text-blue-300 font-medium">Avg Bid: {formatAverageBid(project.bid_stats?.bid_avg, project.currency)}</span>
                             </div>
-                            <div className="flex items-center text-muted-foreground">
-                              <User className="w-4 h-4 mr-2" />
-                              <span>Total Bids: {project.bid_stats?.bid_count || 0}</span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/30 dark:to-pink-950/30 border border-purple-200 dark:border-purple-800">
+                              <User className="w-4 h-4 mr-2 text-purple-600 dark:text-purple-400" />
+                              <span className="text-purple-700 dark:text-purple-300 font-medium">Total Bids: {project.bid_stats?.bid_count || 0}</span>
                             </div>
-                            <div className="flex items-center text-muted-foreground">
-                              <Clock className="w-4 h-4 mr-2" />
-                              <span>{formatTimeAgo(project.submitdate)}</span>
+                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-950/30 dark:to-red-950/30 border border-orange-200 dark:border-orange-800">
+                              <Clock className="w-4 h-4 mr-2 text-orange-600 dark:text-orange-400" />
+                              <span className="text-orange-700 dark:text-orange-300 font-medium">{formatTimeAgo(project.submitdate)}</span>
                             </div>
                           </div>
 
                           {/* Skills/Jobs */}
                           {project.jobs && project.jobs.length > 0 && (
                             <div className="mt-3 flex flex-wrap gap-1">
-                              {project.jobs.slice(0, 5).map((job) => (
-                                <Badge key={job.id} variant="secondary" className="text-xs">
+                              {project.jobs.slice(0, 5).map((job, index) => (
+                                <Badge key={job.id} className={`text-xs text-white shadow-sm ${
+                                  ['bg-gradient-to-r from-cyan-500 to-blue-500',
+                                   'bg-gradient-to-r from-violet-500 to-purple-500',
+                                   'bg-gradient-to-r from-pink-500 to-rose-500',
+                                   'bg-gradient-to-r from-amber-500 to-orange-500',
+                                   'bg-gradient-to-r from-teal-500 to-green-500'][index % 5]
+                                }`}>
                                   {job.name}
                                 </Badge>
                               ))}
                               {project.jobs.length > 5 && (
-                                <Badge variant="secondary" className="text-xs">
+                                <Badge className="text-xs bg-gradient-to-r from-gray-500 to-slate-600 text-white shadow-sm">
                                   +{project.jobs.length - 5} more
                                 </Badge>
                               )}
@@ -493,8 +500,11 @@ export default function ExploreFlPage() {
                         <Button
                           onClick={() => !isSaved && saveProjectMutation.mutate(project)}
                           disabled={isSaved || isSaving}
-                          variant={isSaved ? "secondary" : "default"}
-                          className="ml-4"
+                          className={`ml-4 transition-all duration-300 transform hover:scale-105 shadow-lg ${
+                            isSaved 
+                              ? 'bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white shadow-green-200' 
+                              : 'bg-gradient-to-r from-blue-500 to-purple-600 hover:from-purple-600 hover:to-blue-700 text-white shadow-blue-200'
+                          }`}
                           data-testid={`button-save-${project.id}`}
                         >
                           {isSaved ? (
