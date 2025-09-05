@@ -122,6 +122,7 @@ export class MemStorage implements IStorage {
       featured: project.featured || false,
       urgent: project.urgent || false,
       ownerData: (project as any).ownerData || null,
+      jobs: (project as any).jobs || null,
       userId,
       createdAt: new Date(),
     };

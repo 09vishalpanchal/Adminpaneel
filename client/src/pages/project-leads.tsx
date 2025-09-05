@@ -157,158 +157,176 @@ export default function ProjectLeadsPage() {
                 return (
                   <Card key={project.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-blue-950/30">
                     <CardContent className="p-6">
-                      <div className="flex justify-between items-start mb-4">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-2">
-                            <h3 className="text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent group-hover:from-purple-600 group-hover:to-blue-600 transition-all duration-300" data-testid={`project-title-${project.id}`}>
-                              {project.title}
-                            </h3>
-                            <div className="text-xs text-muted-foreground ml-auto">
-                              Saved {project.createdAt ? formatTimeAgo(project.createdAt) : ''}
+                      {/* Project Title */}
+                      <h3 className="text-xl font-bold text-purple-600 mb-4" data-testid={`project-title-${project.id}`}>
+                        {project.title}
+                      </h3>
+                          
+                      {/* Project Owner Section */}
+                      <div className="mb-6 p-4 bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-lg border">
+                        <div className="flex items-center mb-3">
+                          <Avatar className="w-10 h-10 mr-3">
+                            <AvatarImage 
+                              src={(project.ownerData as any)?.avatar} 
+                              alt={(project.ownerData as any)?.display_name || (project.ownerData as any)?.username || "User"}
+                            />
+                            <AvatarFallback className="bg-gray-300">
+                              <User className="w-5 h-5" />
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium text-base">Project Owner</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-x-6 gap-y-2 text-sm">
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Project ID:</span> {project.freelancerId}
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Owner ID:</span> {project.ownerId}
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Username:</span> @{(project.ownerData as any)?.username || "Anonymous"}
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Public Name:</span> {(project.ownerData as any)?.display_name || "Not available"}
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Location:</span> {
+                              [(project.ownerData as any)?.location?.city, (project.ownerData as any)?.location?.country]
+                                .filter(Boolean)
+                                .join(", ") || "Not specified"
+                            }
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Reviews:</span> {(project.ownerData as any)?.reputation?.entire_site?.overall?.count || 0} reviews
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Registered:</span> {formatRegistrationDate((project.ownerData as any)?.registration_date || 0)}
+                          </div>
+                          <div>
+                            <span className="font-medium text-gray-600 dark:text-gray-400">Role:</span> {(project.ownerData as any)?.role || "Not specified"}
+                          </div>
+                          {(project.ownerData as any)?.hourly_rate && (
+                            <div>
+                              <span className="font-medium text-gray-600 dark:text-gray-400">Hourly Rate:</span> ${(project.ownerData as any)?.hourly_rate}/hr
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Description Section */}
+                      <div className="mb-6">
+                        <h4 className="font-medium mb-2 text-base">Description:</h4>
+                        <div className="text-gray-700 dark:text-gray-300 text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md p-3" data-testid={`project-description-${project.id}`}>
+                          {(() => {
+                            const description = project.description || "No description available";
+                            const isExpanded = expandedDescriptions.has(project.freelancerId);
+                            const shouldShowToggle = description.length > 200;
+                            
+                            return (
+                              <>
+                                <div className="whitespace-pre-wrap break-words">
+                                  {isExpanded ? formatDescription(description) : formatDescription(truncateDescription(description))}
+                                </div>
+                                {shouldShowToggle && (
+                                  <button
+                                    onClick={() => toggleDescription(project.freelancerId)}
+                                    className="mt-2 text-blue-600 hover:text-blue-800 font-medium text-xs underline"
+                                    data-testid={`button-${isExpanded ? 'less' : 'more'}-${project.id}`}
+                                  >
+                                    {isExpanded ? "Show Less" : "Show More"}
+                                  </button>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      </div>
+
+                      {/* Project Statistics */}
+                      <div className="grid grid-cols-4 gap-4 mb-6">
+                        <div className="flex items-center justify-center p-3 bg-green-100 dark:bg-green-900/30 border border-green-200 dark:border-green-700 rounded-lg">
+                          <div className="text-center">
+                            <DollarSign className="w-5 h-5 mx-auto mb-1 text-green-600 dark:text-green-400" />
+                            <div className="text-sm font-semibold text-green-700 dark:text-green-300">{formatBudget(currency, budget, project.type || "")}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-center p-3 bg-blue-100 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-700 rounded-lg">
+                          <div className="text-center">
+                            <User className="w-5 h-5 mx-auto mb-1 text-blue-600 dark:text-blue-400" />
+                            <div className="text-xs text-blue-600 dark:text-blue-400 mb-1">Avg Bid:</div>
+                            <div className="text-sm font-semibold text-blue-700 dark:text-blue-300">{currency?.sign}{bidStats?.bid_avg || 0}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-center p-3 bg-purple-100 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-700 rounded-lg">
+                          <div className="text-center">
+                            <User className="w-5 h-5 mx-auto mb-1 text-purple-600 dark:text-purple-400" />
+                            <div className="text-xs text-purple-600 dark:text-purple-400 mb-1">Total Bids:</div>
+                            <div className="text-sm font-semibold text-purple-700 dark:text-purple-300">{bidStats?.bid_count || 0}</div>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-center p-3 bg-orange-100 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-700 rounded-lg">
+                          <div className="text-center">
+                            <Clock className="w-5 h-5 mx-auto mb-1 text-orange-600 dark:text-orange-400" />
+                            <div className="text-sm font-semibold text-orange-700 dark:text-orange-300">
+                              {project.submitdate ? formatTimeAgo(project.submitdate) : "Unknown"}
                             </div>
                           </div>
-                          
-                          {/* Project badges */}
-                          <div className="flex space-x-2 mb-3">
-                            {project.featured && (
-                              <Badge className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white text-xs shadow-lg">
-                                Featured
+                        </div>
+                      </div>
+
+                      {/* Skills/Jobs */}
+                      {(project.jobs as any)?.length > 0 && (
+                        <div className="mb-6">
+                          <div className="flex flex-wrap gap-2">
+                            {(project.jobs as any).slice(0, 10).map((job: any, index: number) => (
+                              <Badge key={job.id} className={`text-xs text-white shadow-sm ${
+                                [
+                                  'bg-cyan-500 hover:bg-cyan-600',
+                                  'bg-yellow-500 hover:bg-yellow-600', 
+                                  'bg-pink-500 hover:bg-pink-600',
+                                  'bg-green-500 hover:bg-green-600',
+                                  'bg-purple-500 hover:bg-purple-600',
+                                  'bg-blue-500 hover:bg-blue-600',
+                                  'bg-red-500 hover:bg-red-600',
+                                  'bg-indigo-500 hover:bg-indigo-600',
+                                  'bg-orange-500 hover:bg-orange-600',
+                                  'bg-teal-500 hover:bg-teal-600'
+                                ][index % 10]
+                              }`}>
+                                {job.name}
+                              </Badge>
+                            ))}
+                            {(project.jobs as any).length > 10 && (
+                              <Badge className="text-xs bg-gray-500 text-white shadow-sm">
+                                +{(project.jobs as any).length - 10} more
                               </Badge>
                             )}
-                            {project.urgent && (
-                              <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs shadow-lg">Urgent</Badge>
-                            )}
                           </div>
-
-                          {/* User Information */}
-                          <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
-                              <div className="flex items-center mb-3">
-                                <Avatar className="w-8 h-8 mr-3">
-                                  <AvatarImage 
-                                    src={(project.ownerData as any)?.avatar} 
-                                    alt={(project.ownerData as any)?.display_name || (project.ownerData as any)?.username || "User"}
-                                  />
-                                  <AvatarFallback>
-                                    <User className="w-4 h-4" />
-                                  </AvatarFallback>
-                                </Avatar>
-                                <span className="font-medium text-sm">Project Owner</span>
-                              </div>
-                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
-                                <div>
-                                  <span className="text-muted-foreground">Project ID:</span> {project.freelancerId}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Owner ID:</span> {project.ownerId}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Username:</span> @{(project.ownerData as any)?.username || "Anonymous"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Public Name:</span> {(project.ownerData as any)?.display_name || "Not available"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Location:</span> {
-                                    [(project.ownerData as any)?.location?.city, (project.ownerData as any)?.location?.country]
-                                      .filter(Boolean)
-                                      .join(", ") || "Not specified"
-                                  }
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Reviews:</span> {(project.ownerData as any)?.reputation?.entire_site?.overall?.count || 0} reviews
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate((project.ownerData as any)?.registration_date || 0)}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Role:</span> {(project.ownerData as any)?.role || "Not specified"}
-                                </div>
-                                {(project.ownerData as any)?.hourly_rate && (
-                                  <div>
-                                    <span className="text-muted-foreground">Hourly Rate:</span> ${(project.ownerData as any)?.hourly_rate}/hr
-                                  </div>
-                                )}
-                                <div>
-                                  <span className="text-muted-foreground">Saved:</span> {project.createdAt ? formatTimeAgo(project.createdAt) : 'N/A'}
-                                </div>
-                              </div>
-                            </div>
-
-                          {/* Project Description */}
-                          <div className="mb-4">
-                            <h4 className="font-medium mb-2">Description:</h4>
-                            <div className="text-muted-foreground text-sm bg-gradient-to-br from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-800 border border-slate-200 dark:border-slate-700 rounded-md p-3 shadow-sm" data-testid={`project-description-${project.id}`}>
-                              {(() => {
-                                const description = project.description || "No description available";
-                                const isExpanded = expandedDescriptions.has(project.freelancerId);
-                                const shouldShowToggle = description.length > 200;
-                                
-                                return (
-                                  <>
-                                    <div className="whitespace-pre-wrap break-words">
-                                      {isExpanded ? formatDescription(description) : formatDescription(truncateDescription(description))}
-                                    </div>
-                                    {shouldShowToggle && (
-                                      <button
-                                        onClick={() => toggleDescription(project.freelancerId)}
-                                        className="mt-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent hover:from-purple-600 hover:to-blue-600 font-medium text-xs transition-all duration-300"
-                                        data-testid={`button-${isExpanded ? 'less' : 'more'}-${project.id}`}
-                                      >
-                                        {isExpanded ? "Show Less" : "Show More"}
-                                      </button>
-                                    )}
-                                  </>
-                                );
-                              })()}
-                            </div>
-                          </div>
-
-                          {/* Project details */}
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800">
-                              <DollarSign className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
-                              <span className="text-green-700 dark:text-green-300 font-medium">{formatBudget(currency, budget, project.type || "")}</span>
-                            </div>
-                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800">
-                              <User className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
-                              <span className="text-blue-700 dark:text-blue-300 font-medium">Avg Bid: {formatAverageBid(bidStats?.bid_avg, currency)}</span>
-                            </div>
-                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/30 dark:to-pink-950/30 border border-purple-200 dark:border-purple-800">
-                              <User className="w-4 h-4 mr-2 text-purple-600 dark:text-purple-400" />
-                              <span className="text-purple-700 dark:text-purple-300 font-medium">Total Bids: {bidStats?.bid_count || 0}</span>
-                            </div>
-                            <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-950/30 dark:to-red-950/30 border border-orange-200 dark:border-orange-800">
-                              <Clock className="w-4 h-4 mr-2 text-orange-600 dark:text-orange-400" />
-                              <span className="text-orange-700 dark:text-orange-300 font-medium">
-                                {project.submitdate ? formatTimeAgo(project.submitdate) : "Unknown"}
-                              </span>
-                            </div>
-                          </div>
-
                         </div>
+                      )}
 
-                        {/* Action buttons */}
-                        <div className="flex space-x-2 ml-4">
-                          <Button
-                            size="sm"
-                            onClick={() => window.open(`https://www.freelancer.com/projects/${project.freelancerId}`, '_blank')}
-                            className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-indigo-600 hover:to-blue-700 text-white shadow-lg transform hover:scale-105 transition-all duration-300"
-                            data-testid={`button-view-${project.id}`}
-                          >
-                            <ExternalLink className="w-4 h-4 mr-2" />
-                            View
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => handleDeleteProject(project)}
-                            disabled={deleteProjectMutation.isPending}
-                            className="bg-gradient-to-r from-red-500 to-pink-600 hover:from-pink-600 hover:to-red-700 text-white shadow-lg transform hover:scale-105 transition-all duration-300"
-                            data-testid={`button-delete-${project.id}`}
-                          >
-                            <Trash2 className="w-4 h-4 mr-2" />
-                            {deleteProjectMutation.isPending ? "Removing..." : "Remove"}
-                          </Button>
-                        </div>
+                      {/* Action buttons */}
+                      <div className="flex space-x-2 pt-4 border-t">
+                        <Button
+                          size="sm"
+                          onClick={() => window.open(`https://www.freelancer.com/projects/${project.freelancerId}`, '_blank')}
+                          className="bg-blue-600 hover:bg-blue-700 text-white"
+                          data-testid={`button-view-${project.id}`}
+                        >
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                          View
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => handleDeleteProject(project)}
+                          disabled={deleteProjectMutation.isPending}
+                          className="bg-red-600 hover:bg-red-700 text-white"
+                          variant="destructive"
+                          data-testid={`button-delete-${project.id}`}
+                        >
+                          <Trash2 className="w-4 h-4 mr-2" />
+                          {deleteProjectMutation.isPending ? "Removing..." : "Remove"}
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>

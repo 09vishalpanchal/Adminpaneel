@@ -262,7 +262,9 @@ export default function ExploreFlPage() {
           reputation: fullUser?.reputation || project.owner?.reputation,
           role: fullUser?.role || fullUser?.chosen_role,
           hourly_rate: fullUser?.hourly_rate
-        }
+        },
+        // Save jobs/skills data
+        jobs: project.jobs || []
       };
 
       const response = await apiRequest("POST", "/api/projects", projectData);
