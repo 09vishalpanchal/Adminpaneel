@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Clock, MapPin, DollarSign, User, Bookmark, BookmarkCheck } from "lucide-react";
@@ -74,6 +75,13 @@ interface FreelancerUser {
   registration_date: number;
   limited_account: boolean;
   display_name: string;
+  avatar?: {
+    avatar_32_url?: string;
+    avatar_64_url?: string;
+    avatar_128_url?: string;
+    avatar_large_url?: string;
+  };
+  profile_image?: string;
   location?: {
     country?: {
       name: string;
@@ -111,8 +119,15 @@ export default function ExploreFlPage() {
   const { data: projectsResponse, isLoading, error } = useQuery({
     queryKey: ["/api/freelancer/projects", { limit }],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/freelancer/projects?limit=${limit}`, undefined);
-      return response.json();
+      try {
+        const response = await apiRequest("GET", `/api/freelancer/projects?limit=${limit}`, undefined);
+        const data = await response.json();
+        console.log("API Response:", data); // Debug log
+        return data;
+      } catch (err) {
+        console.error("Fetch error:", err);
+        throw err;
+      }
     },
     retry: 1,
   });
@@ -122,8 +137,21 @@ export default function ExploreFlPage() {
 
   // Helper function to get full user data
   const getFullUserData = (ownerId: number): FreelancerUser | null => {
+    if (!ownerId || !users) return null;
     return users[ownerId.toString()] || null;
   };
+
+  // Debug logs
+  useEffect(() => {
+    if (projectsResponse) {
+      console.log("Projects:", projects.length);
+      console.log("Users:", Object.keys(users).length);
+      if (projects.length > 0) {
+        console.log("First project owner ID:", projects[0]?.owner?.id);
+        console.log("First user data:", getFullUserData(projects[0]?.owner?.id));
+      }
+    }
+  }, [projectsResponse, projects, users]);
 
   // Check which projects are already saved
   useEffect(() => {
@@ -313,8 +341,16 @@ export default function ExploreFlPage() {
                             
                             return userToShow && (
                               <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
-                                <div className="flex items-center mb-2">
-                                  <User className="w-4 h-4 mr-2 text-muted-foreground" />
+                                <div className="flex items-center mb-3">
+                                  <Avatar className="w-8 h-8 mr-3">
+                                    <AvatarImage 
+                                      src={fullUser?.avatar?.avatar_64_url || fullUser?.profile_image} 
+                                      alt={fullUser?.display_name || userToShow.username}
+                                    />
+                                    <AvatarFallback>
+                                      <User className="w-4 h-4" />
+                                    </AvatarFallback>
+                                  </Avatar>
                                   <span className="font-medium text-sm">Project Owner</span>
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
