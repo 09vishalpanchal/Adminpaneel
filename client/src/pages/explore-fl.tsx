@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/admin-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -117,25 +117,85 @@ export default function ExploreFlPage() {
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(new Set());
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  // Fetch projects from Freelancer API
-  const { data: projectsResponse, isLoading, error } = useQuery({
+  // Fetch projects from Freelancer API with infinite scrolling
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    error,
+    refetch
+  } = useInfiniteQuery({
     queryKey: ["/api/freelancer/projects", { limit }],
-    queryFn: async () => {
-      const response = await apiRequest("GET", `/api/freelancer/projects?limit=${limit}`, undefined);
+    queryFn: async ({ pageParam = 0 }) => {
+      const response = await apiRequest(
+        "GET",
+        `/api/freelancer/projects?limit=${limit}&offset=${pageParam}`,
+        undefined
+      );
       return response.json();
     },
+    getNextPageParam: (lastPage, allPages) => {
+      const lastPageData = lastPage as FreelancerApiResponse;
+      if (!lastPageData?.result?.projects || lastPageData.result.projects.length === 0) {
+        return undefined; // No more pages
+      }
+      // Calculate next offset
+      const currentOffset = allPages.length * parseInt(limit);
+      return lastPageData.result.projects.length === parseInt(limit) ? currentOffset : undefined;
+    },
+    initialPageParam: 0,
     retry: 1,
   });
 
-  const projects = (projectsResponse as FreelancerApiResponse)?.result?.projects || [];
-  const users = (projectsResponse as FreelancerApiResponse)?.result?.users || {};
+  // Flatten all projects from all pages
+  const allProjects = data?.pages?.flatMap((page: FreelancerApiResponse) => page?.result?.projects || []) || [];
+  
+  // Combine all users from all pages
+  const allUsers = data?.pages?.reduce((acc: Record<string, FreelancerUser>, page: FreelancerApiResponse) => {
+    return { ...acc, ...(page?.result?.users || {}) };
+  }, {}) || {};
+
+  const projects = allProjects;
+  const users = allUsers;
 
   // Helper function to get full user data
   const getFullUserData = (ownerId: number): FreelancerUser | null => {
     if (!ownerId || !users) return null;
     return users[ownerId.toString()] || null;
   };
+
+  // Intersection Observer for infinite scroll
+  const handleObserver = useCallback((entries: IntersectionObserverEntry[]) => {
+    const [target] = entries;
+    if (target.isIntersecting && hasNextPage && !isFetchingNextPage) {
+      fetchNextPage();
+    }
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  useEffect(() => {
+    const element = loadMoreRef.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(handleObserver, {
+      threshold: 0.1,
+    });
+    observer.observe(element);
+
+    return () => {
+      if (element) {
+        observer.unobserve(element);
+      }
+    };
+  }, [handleObserver]);
+
+  // Reset data when limit changes
+  useEffect(() => {
+    refetch();
+  }, [limit, refetch]);
 
 
   // Check which projects are already saved
@@ -286,10 +346,12 @@ export default function ExploreFlPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">Explore Freelancer Projects</h1>
-            <p className="text-muted-foreground">Discover new project opportunities</p>
+            <p className="text-muted-foreground">
+              Discover new project opportunities ({projects.length} projects loaded)
+            </p>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground">Limit:</span>
+            <span className="text-sm text-muted-foreground">Per Page:</span>
             <Select value={limit} onValueChange={setLimit}>
               <SelectTrigger className="w-24">
                 <SelectValue />
@@ -517,9 +579,31 @@ export default function ExploreFlPage() {
               })}
         </div>
 
+        {/* Load more trigger element */}
+        <div ref={loadMoreRef} className="flex justify-center py-8">
+          {isFetchingNextPage && (
+            <div className="flex items-center space-x-2">
+              <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
+              <span className="text-muted-foreground">Loading more projects...</span>
+            </div>
+          )}
+          {!hasNextPage && projects.length > 0 && (
+            <div className="text-center">
+              <p className="text-muted-foreground mb-2">🎉 You've reached the end!</p>
+              <p className="text-sm text-muted-foreground">No more projects to load</p>
+            </div>
+          )}
+        </div>
+
         {projects.length === 0 && !isLoading && (
           <div className="text-center py-12">
-            <p className="text-muted-foreground mb-4">No projects found</p>
+            <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-4">
+              <User className="w-12 h-12 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">No projects found</h3>
+            <p className="text-muted-foreground mb-4">
+              Try adjusting the per-page limit or refresh to see new projects
+            </p>
             <Button onClick={() => window.location.reload()}>Refresh</Button>
           </div>
         )}
