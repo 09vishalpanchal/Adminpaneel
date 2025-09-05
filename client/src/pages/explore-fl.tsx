@@ -267,12 +267,13 @@ export default function ExploreFlPage() {
     },
   });
 
-  const formatBudget = (currency: any, budget: any) => {
+  const formatBudget = (currency: any, budget: any, projectType: string) => {
     if (!budget || !currency) return "Budget not specified";
     const min = budget.minimum || 0;
     const max = budget.maximum || 0;
-    if (min === max) return `${currency.sign}${min}`;
-    return `${currency.sign}${min} - ${currency.sign}${max}`;
+    const hourlyText = projectType === "HOURLY" ? "/hour" : "";
+    if (min === max) return `${currency.sign}${min}${hourlyText}`;
+    return `${currency.sign}${min} - ${currency.sign}${max}${hourlyText}`;
   };
 
   const formatAverageBid = (bidAvg: number, currency: any) => {
@@ -407,7 +408,6 @@ export default function ExploreFlPage() {
                             {project.urgent && (
                               <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs shadow-lg">Urgent</Badge>
                             )}
-                            <Badge className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs shadow-lg">{project.type}</Badge>
                           </div>
 
                           {/* User Information */}
@@ -509,7 +509,7 @@ export default function ExploreFlPage() {
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                             <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 border border-green-200 dark:border-green-800">
                               <DollarSign className="w-4 h-4 mr-2 text-green-600 dark:text-green-400" />
-                              <span className="text-green-700 dark:text-green-300 font-medium">{formatBudget(project.currency, project.budget)}</span>
+                              <span className="text-green-700 dark:text-green-300 font-medium">{formatBudget(project.currency, project.budget, project.type)}</span>
                             </div>
                             <div className="flex items-center p-2 rounded-lg bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border border-blue-200 dark:border-blue-800">
                               <User className="w-4 h-4 mr-2 text-blue-600 dark:text-blue-400" />
