@@ -66,10 +66,38 @@ interface FreelancerProject {
   language: string;
 }
 
+interface FreelancerUser {
+  id: number;
+  username: string;
+  closed: boolean;
+  hourly_rate?: number;
+  registration_date: number;
+  limited_account: boolean;
+  display_name: string;
+  location?: {
+    country?: {
+      name: string;
+      code: string;
+    };
+    city?: string;
+  };
+  role?: string;
+  chosen_role?: string;
+  reputation?: {
+    entire_site?: {
+      overall?: {
+        score?: number;
+        count?: number;
+      };
+    };
+  };
+}
+
 interface FreelancerApiResponse {
   status: string;
   result: {
     projects: FreelancerProject[];
+    users: Record<string, FreelancerUser>;
   };
 }
 
@@ -90,6 +118,12 @@ export default function ExploreFlPage() {
   });
 
   const projects = (projectsResponse as FreelancerApiResponse)?.result?.projects || [];
+  const users = (projectsResponse as FreelancerApiResponse)?.result?.users || {};
+
+  // Helper function to get full user data
+  const getFullUserData = (ownerId: number): FreelancerUser | null => {
+    return users[ownerId.toString()] || null;
+  };
 
   // Check which projects are already saved
   useEffect(() => {
@@ -273,34 +307,50 @@ export default function ExploreFlPage() {
                           </div>
 
                           {/* User Information */}
-                          {project.owner && (
-                            <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
-                              <div className="flex items-center mb-2">
-                                <User className="w-4 h-4 mr-2 text-muted-foreground" />
-                                <span className="font-medium text-sm">Project Owner</span>
+                          {(() => {
+                            const fullUser = getFullUserData(project.owner?.id);
+                            const userToShow = fullUser || project.owner;
+                            
+                            return userToShow && (
+                              <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
+                                <div className="flex items-center mb-2">
+                                  <User className="w-4 h-4 mr-2 text-muted-foreground" />
+                                  <span className="font-medium text-sm">Project Owner</span>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
+                                  <div>
+                                    <span className="text-muted-foreground">ID:</span> {userToShow.id || "N/A"}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Username:</span> @{userToShow.username || "Anonymous"}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Public Name:</span> {fullUser?.display_name || userToShow.username || "Not available"}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Country:</span> {fullUser?.location?.country?.name || project.owner?.country?.name || "Not specified"}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">City:</span> {fullUser?.location?.city || "Not specified"}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.reputation?.entire_site?.overall?.count || userToShow.reputation?.entire_site?.overall?.count || 0} reviews
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(fullUser?.registration_date || userToShow.registration_date || 0)}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Role:</span> {fullUser?.role || fullUser?.chosen_role || "Not specified"}
+                                  </div>
+                                  {fullUser?.hourly_rate && (
+                                    <div>
+                                      <span className="text-muted-foreground">Hourly Rate:</span> ${fullUser.hourly_rate}/hr
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
-                                <div>
-                                  <span className="text-muted-foreground">ID:</span> {project.owner.id || "N/A"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Username:</span> @{project.owner.username || "Anonymous"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Name:</span> {project.owner.public_name || project.owner.display_name || project.owner.username || "Not available"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Country:</span> {project.owner.country?.name || "Not specified"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Reviews:</span> {project.owner.reputation?.entire_site?.overall?.count || 0} reviews
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(project.owner.registration_date || 0)}
-                                </div>
-                              </div>
-                            </div>
-                          )}
+                            );
+                          })()}
 
                           {/* Full Project Description */}
                           <div className="mb-4">
