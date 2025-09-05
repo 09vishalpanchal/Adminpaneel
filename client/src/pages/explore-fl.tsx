@@ -78,11 +78,13 @@ interface FreelancerUser {
   registration_date: number;
   limited_account: boolean;
   display_name: string;
+  public_name?: string;
   avatar?: {
     avatar_32_url?: string;
     avatar_64_url?: string;
     avatar_128_url?: string;
     avatar_large_url?: string;
+    avatar_large_cdn?: string;
   };
   profile_image?: string;
   location?: {
@@ -331,6 +333,7 @@ export default function ExploreFlPage() {
                                   <Avatar className="w-8 h-8 mr-3">
                                     <AvatarImage 
                                       src={
+                                        fullUser?.avatar?.avatar_large_cdn || 
                                         fullUser?.avatar?.avatar_64_url || 
                                         fullUser?.avatar?.avatar_32_url || 
                                         fullUser?.profile_image ||
