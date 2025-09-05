@@ -27,8 +27,21 @@ interface FreelancerProject {
   owner: {
     id: number;
     username: string;
+    public_name?: string;
+    display_name?: string;
     country: {
       name: string;
+    };
+    registration_date?: number;
+    role?: string;
+    chosen_role?: string;
+    reputation?: {
+      entire_site?: {
+        overall?: {
+          score?: number;
+          count?: number;
+        };
+      };
     };
   };
   jobs: Array<{
@@ -154,6 +167,16 @@ export default function ExploreFlPage() {
     return `${currency.sign}${min} - ${currency.sign}${max}`;
   };
 
+  const formatAverageBid = (bidAvg: number, currency: any) => {
+    if (!bidAvg || !currency) return "No bids yet";
+    return `${currency.sign}${bidAvg.toFixed(2)}`;
+  };
+
+  const formatRegistrationDate = (timestamp: number) => {
+    if (!timestamp) return "Not available";
+    return new Date(timestamp * 1000).toLocaleDateString();
+  };
+
   const formatTimeAgo = (timestamp: number) => {
     const now = Date.now();
     const diff = now - (timestamp * 1000);
@@ -249,9 +272,43 @@ export default function ExploreFlPage() {
                             <Badge variant="outline">{project.type}</Badge>
                           </div>
 
-                          <p className="text-muted-foreground mb-4 line-clamp-3" data-testid={`project-description-${project.id}`}>
-                            {project.preview_description || project.description}
-                          </p>
+                          {/* User Information */}
+                          {project.owner && (
+                            <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
+                              <div className="flex items-center mb-2">
+                                <User className="w-4 h-4 mr-2 text-muted-foreground" />
+                                <span className="font-medium text-sm">Project Owner</span>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
+                                <div>
+                                  <span className="text-muted-foreground">ID:</span> {project.owner.id || "N/A"}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Username:</span> @{project.owner.username || "Anonymous"}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Name:</span> {project.owner.public_name || project.owner.display_name || project.owner.username || "Not available"}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Country:</span> {project.owner.country?.name || "Not specified"}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Reviews:</span> {project.owner.reputation?.entire_site?.overall?.count || 0} reviews
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(project.owner.registration_date || 0)}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Full Project Description */}
+                          <div className="mb-4">
+                            <h4 className="font-medium mb-2">Full Description:</h4>
+                            <div className="text-muted-foreground text-sm bg-background border rounded-md p-3 max-h-40 overflow-y-auto" data-testid={`project-description-${project.id}`}>
+                              {project.description || project.preview_description || "No description available"}
+                            </div>
+                          </div>
 
                           {/* Project details */}
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
@@ -261,7 +318,7 @@ export default function ExploreFlPage() {
                             </div>
                             <div className="flex items-center text-muted-foreground">
                               <User className="w-4 h-4 mr-2" />
-                              <span>{project.owner?.username || "Anonymous"}</span>
+                              <span>Avg Bid: {formatAverageBid(project.bid_stats?.bid_avg, project.currency)}</span>
                             </div>
                             <div className="flex items-center text-muted-foreground">
                               <MapPin className="w-4 h-4 mr-2" />
@@ -296,7 +353,7 @@ export default function ExploreFlPage() {
                             <div className="mt-3 text-sm text-muted-foreground">
                               {project.bid_stats.bid_count} bid{project.bid_stats.bid_count !== 1 ? 's' : ''}
                               {project.bid_stats.bid_avg && (
-                                <span> • Avg bid: {project.currency?.sign}{project.bid_stats.bid_avg}</span>
+                                <span> • Avg bid: {formatAverageBid(project.bid_stats.bid_avg, project.currency)}</span>
                               )}
                             </div>
                           )}
