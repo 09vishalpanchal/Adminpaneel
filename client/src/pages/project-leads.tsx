@@ -15,18 +15,10 @@ export default function ProjectLeadsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(new Set());
-  const [fullProjectsData, setFullProjectsData] = useState<any>(null);
 
-  // Fetch saved projects
+  // Fetch saved projects from local database
   const { data: projects = [], isLoading, error } = useQuery<Project[]>({
     queryKey: ["/api/projects"],
-    retry: 1,
-  });
-
-  // Fetch full project data from Freelancer API
-  const { data: freelancerData, isLoading: isLoadingFreelancer } = useQuery({
-    queryKey: ["/api/freelancer/projects", "100"], // Fetch more projects to ensure we get all saved ones
-    enabled: projects.length > 0,
     retry: 1,
   });
 
@@ -107,31 +99,6 @@ export default function ProjectLeadsPage() {
     return date.toLocaleDateString();
   };
 
-  // Process freelancer data when it loads
-  useEffect(() => {
-    if (freelancerData && typeof freelancerData === 'object') {
-      const data = freelancerData as any;
-      if (data.result) {
-        setFullProjectsData({
-          projects: data.result.projects || [],
-          users: data.result.users || {}
-        });
-      }
-    }
-  }, [freelancerData]);
-
-  // Helper function to get full project data
-  const getFullProjectData = (freelancerId: number) => {
-    if (!fullProjectsData?.projects) return null;
-    return fullProjectsData.projects.find((p: any) => p.id === freelancerId);
-  };
-
-  // Helper function to get user data
-  const getFullUserData = (ownerId: number) => {
-    if (!ownerId || !fullProjectsData?.users) return null;
-    return fullProjectsData.users[ownerId.toString()] || null;
-  };
-
   const handleDeleteProject = async (project: Project) => {
     if (confirm(`Are you sure you want to remove "${project.title}" from your project leads?`)) {
       deleteProjectMutation.mutate(project.id);
@@ -186,18 +153,6 @@ export default function ProjectLeadsPage() {
                 const currency = project.currency as any;
                 const budget = project.budget as any;
                 const bidStats = project.bid_stats as any;
-                
-                // Get full project data from Freelancer API
-                const fullProject = getFullProjectData(project.freelancerId);
-                const fullUser = getFullUserData(project.ownerId);
-                const userToShow = fullUser || fullProject?.owner;
-
-                const avatarUrl = fullUser?.avatar_large_cdn || 
-                                fullUser?.avatar_cdn || 
-                                (fullUser?.avatar_large ? `https:${fullUser.avatar_large}` : null) ||
-                                (fullUser?.avatar ? `https:${fullUser.avatar}` : null) ||
-                                fullProject?.owner?.avatar_32_url ||
-                                fullProject?.owner?.avatar_large_url;
 
                 return (
                   <Card key={project.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-blue-950/30">
@@ -225,14 +180,10 @@ export default function ProjectLeadsPage() {
                             )}
                           </div>
 
-                          {/* User Information - Always show like in Explore FL */}
+                          {/* Project Information */}
                           <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
                               <div className="flex items-center mb-3">
                                 <Avatar className="w-8 h-8 mr-3">
-                                  <AvatarImage 
-                                    src={avatarUrl} 
-                                    alt={fullUser?.display_name || userToShow?.username || "User"}
-                                  />
                                   <AvatarFallback>
                                     <User className="w-4 h-4" />
                                   </AvatarFallback>
@@ -244,35 +195,11 @@ export default function ProjectLeadsPage() {
                                   <span className="text-muted-foreground">Project ID:</span> {project.freelancerId}
                                 </div>
                                 <div>
-                                  <span className="text-muted-foreground">Owner ID:</span> {userToShow?.id || project.ownerId || "N/A"}
+                                  <span className="text-muted-foreground">Owner ID:</span> {project.ownerId}
                                 </div>
                                 <div>
-                                  <span className="text-muted-foreground">Username:</span> @{userToShow?.username || fullProject?.owner?.username || "Anonymous"}
+                                  <span className="text-muted-foreground">Saved:</span> {project.createdAt ? formatTimeAgo(project.createdAt) : 'N/A'}
                                 </div>
-                                <div>
-                                  <span className="text-muted-foreground">Public Name:</span> {fullUser?.public_name || fullUser?.display_name || userToShow?.username || fullProject?.owner?.username || "Not available"}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Location:</span> {
-                                    [fullUser?.location?.city, fullUser?.location?.country?.name || fullProject?.owner?.country?.name]
-                                      .filter(Boolean)
-                                      .join(", ") || "Not specified"
-                                  }
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Reviews:</span> {fullUser?.reputation?.entire_site?.overall?.count || userToShow?.reputation?.entire_site?.overall?.count || fullProject?.owner?.reputation?.entire_site?.overall?.count || 0} reviews
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(fullUser?.registration_date || userToShow?.registration_date || fullProject?.owner?.registration_date || 0)}
-                                </div>
-                                <div>
-                                  <span className="text-muted-foreground">Role:</span> {fullUser?.role || fullUser?.chosen_role || "Not specified"}
-                                </div>
-                                {fullUser?.hourly_rate && (
-                                  <div>
-                                    <span className="text-muted-foreground">Hourly Rate:</span> ${fullUser.hourly_rate}/hr
-                                  </div>
-                                )}
                               </div>
                             </div>
 
@@ -281,7 +208,7 @@ export default function ProjectLeadsPage() {
                             <h4 className="font-medium mb-2">Description:</h4>
                             <div className="text-muted-foreground text-sm bg-gradient-to-br from-slate-50 to-gray-100 dark:from-slate-900 dark:to-gray-800 border border-slate-200 dark:border-slate-700 rounded-md p-3 shadow-sm" data-testid={`project-description-${project.id}`}>
                               {(() => {
-                                const description = fullProject?.description || project.description || "No description available";
+                                const description = project.description || "No description available";
                                 const isExpanded = expandedDescriptions.has(project.freelancerId);
                                 const shouldShowToggle = description.length > 200;
                                 
@@ -326,28 +253,6 @@ export default function ProjectLeadsPage() {
                               </span>
                             </div>
                           </div>
-
-                          {/* Skills/Jobs */}
-                          {fullProject?.jobs && fullProject.jobs.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-1">
-                              {fullProject.jobs.slice(0, 5).map((job: any, index: number) => (
-                                <Badge key={job.id} className={`text-xs text-white shadow-sm ${
-                                  ['bg-gradient-to-r from-cyan-500 to-blue-500',
-                                   'bg-gradient-to-r from-violet-500 to-purple-500',
-                                   'bg-gradient-to-r from-pink-500 to-rose-500',
-                                   'bg-gradient-to-r from-amber-500 to-orange-500',
-                                   'bg-gradient-to-r from-teal-500 to-green-500'][index % 5]
-                                }`}>
-                                  {job.name}
-                                </Badge>
-                              ))}
-                              {fullProject.jobs.length > 5 && (
-                                <Badge className="text-xs bg-gradient-to-r from-gray-500 to-slate-600 text-white shadow-sm">
-                                  +{fullProject.jobs.length - 5} more
-                                </Badge>
-                              )}
-                            </div>
-                          )}
 
                         </div>
 
