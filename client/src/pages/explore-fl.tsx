@@ -339,13 +339,17 @@ export default function ExploreFlPage() {
                             const fullUser = getFullUserData(project.owner?.id);
                             const userToShow = fullUser || project.owner;
                             
-                            return userToShow && (
+                            console.log("Project owner:", project.owner);
+                            console.log("Full user:", fullUser);
+                            console.log("User to show:", userToShow);
+                            
+                            return (
                               <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
                                 <div className="flex items-center mb-3">
                                   <Avatar className="w-8 h-8 mr-3">
                                     <AvatarImage 
                                       src={fullUser?.avatar?.avatar_64_url || fullUser?.profile_image} 
-                                      alt={fullUser?.display_name || userToShow.username}
+                                      alt={fullUser?.display_name || userToShow?.username || "User"}
                                     />
                                     <AvatarFallback>
                                       <User className="w-4 h-4" />
@@ -355,13 +359,13 @@ export default function ExploreFlPage() {
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
                                   <div>
-                                    <span className="text-muted-foreground">ID:</span> {userToShow.id || "N/A"}
+                                    <span className="text-muted-foreground">ID:</span> {userToShow?.id || project.owner?.id || "N/A"}
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Username:</span> @{userToShow.username || "Anonymous"}
+                                    <span className="text-muted-foreground">Username:</span> @{userToShow?.username || project.owner?.username || "Anonymous"}
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Public Name:</span> {fullUser?.display_name || userToShow.username || "Not available"}
+                                    <span className="text-muted-foreground">Public Name:</span> {fullUser?.display_name || userToShow?.username || project.owner?.username || "Not available"}
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Country:</span> {fullUser?.location?.country?.name || project.owner?.country?.name || "Not specified"}
@@ -370,10 +374,10 @@ export default function ExploreFlPage() {
                                     <span className="text-muted-foreground">City:</span> {fullUser?.location?.city || "Not specified"}
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.reputation?.entire_site?.overall?.count || userToShow.reputation?.entire_site?.overall?.count || 0} reviews
+                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.reputation?.entire_site?.overall?.count || userToShow?.reputation?.entire_site?.overall?.count || project.owner?.reputation?.entire_site?.overall?.count || 0} reviews
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(fullUser?.registration_date || userToShow.registration_date || 0)}
+                                    <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(fullUser?.registration_date || userToShow?.registration_date || project.owner?.registration_date || 0)}
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Role:</span> {fullUser?.role || fullUser?.chosen_role || "Not specified"}
