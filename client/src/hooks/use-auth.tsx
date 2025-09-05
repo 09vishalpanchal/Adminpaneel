@@ -37,18 +37,21 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const { toast } = useToast();
 
   // Check if user is authenticated on mount
-  const { isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["/api/auth/me"],
     enabled: !!getAuthToken(),
     retry: false,
-    onSuccess: (data: { user: User }) => {
-      setUser(data.user);
-    },
-    onError: () => {
+  });
+
+  // Handle auth state changes
+  useEffect(() => {
+    if (data && (data as { user: User }).user) {
+      setUser((data as { user: User }).user);
+    } else if (error || (!getAuthToken() && !isLoading)) {
       removeAuthToken();
       setUser(null);
-    },
-  });
+    }
+  }, [data, error, isLoading]);
 
   useEffect(() => {
     const token = getAuthToken();
@@ -62,18 +65,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       const response = await apiRequest("POST", "/api/auth/login", { username, password });
       return response.json();
     },
-    onSuccess: (data: { token: string; user: User }) => {
-      setAuthToken(data.token);
-      setUser(data.user);
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Login failed",
-        description: error.message || "Invalid credentials",
-        variant: "destructive",
-      });
-    },
   });
 
   const logoutMutation = useMutation({
@@ -82,15 +73,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       if (token) {
         await apiRequest("POST", "/api/auth/logout", {});
       }
-    },
-    onSuccess: () => {
-      removeAuthToken();
-      setUser(null);
-      queryClient.clear();
-      toast({
-        title: "Logged out",
-        description: "You have been successfully logged out",
-      });
     },
   });
 
@@ -107,31 +89,57 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       });
       return response.json();
     },
-    onSuccess: () => {
+  });
+
+  const login = async (username: string, password: string) => {
+    try {
+      const data = await loginMutation.mutateAsync({ username, password });
+      setAuthToken(data.token);
+      setUser(data.user);
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    } catch (error: any) {
+      toast({
+        title: "Login failed",
+        description: error.message || "Invalid credentials",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await logoutMutation.mutateAsync();
+      removeAuthToken();
+      setUser(null);
+      queryClient.clear();
+      toast({
+        title: "Logged out",
+        description: "You have been successfully logged out",
+      });
+    } catch (error) {
+      // Even if logout fails on server, clear local state
+      removeAuthToken();
+      setUser(null);
+      queryClient.clear();
+    }
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string, confirmPassword: string) => {
+    try {
+      await changePasswordMutation.mutateAsync({ currentPassword, newPassword, confirmPassword });
       toast({
         title: "Password updated",
         description: "Your password has been changed successfully",
       });
-    },
-    onError: (error: any) => {
+    } catch (error: any) {
       toast({
         title: "Password change failed",
         description: error.message || "Failed to change password",
         variant: "destructive",
       });
-    },
-  });
-
-  const login = async (username: string, password: string) => {
-    await loginMutation.mutateAsync({ username, password });
-  };
-
-  const logout = async () => {
-    await logoutMutation.mutateAsync();
-  };
-
-  const changePassword = async (currentPassword: string, newPassword: string, confirmPassword: string) => {
-    await changePasswordMutation.mutateAsync({ currentPassword, newPassword, confirmPassword });
+      throw error;
+    }
   };
 
   return (

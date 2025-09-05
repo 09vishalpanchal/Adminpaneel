@@ -1,14 +1,20 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { loginSchema, changePasswordSchema } from "@shared/schema";
+import { loginSchema, changePasswordSchema, type User } from "@shared/schema";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+
+// Extend Express Request interface
+interface AuthenticatedRequest extends Request {
+  user?: User;
+  token?: string;
+}
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key";
 
 // Middleware to verify JWT token
-const authenticateToken = async (req: any, res: any, next: any) => {
+const authenticateToken = async (req: AuthenticatedRequest, res: any, next: any) => {
   const authHeader = req.headers["authorization"];
   const token = authHeader && authHeader.split(" ")[1];
 
@@ -73,9 +79,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Logout endpoint
-  app.post("/api/auth/logout", authenticateToken, async (req, res) => {
+  app.post("/api/auth/logout", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
-      await storage.deleteSession(req.token);
+      await storage.deleteSession(req.token!);
       res.json({ message: "Logged out successfully" });
     } catch (error) {
       res.status(500).json({ message: "Logout failed" });
@@ -83,27 +89,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get current user
-  app.get("/api/auth/me", authenticateToken, (req, res) => {
+  app.get("/api/auth/me", authenticateToken, (req: AuthenticatedRequest, res) => {
     res.json({
       user: {
-        id: req.user.id,
-        username: req.user.username,
+        id: req.user!.id,
+        username: req.user!.username,
       },
     });
   });
 
   // Change password endpoint
-  app.post("/api/auth/change-password", authenticateToken, async (req, res) => {
+  app.post("/api/auth/change-password", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
       const { currentPassword, newPassword } = changePasswordSchema.parse(req.body);
       
-      const isValidPassword = await bcrypt.compare(currentPassword, req.user.password);
+      const isValidPassword = await bcrypt.compare(currentPassword, req.user!.password);
       if (!isValidPassword) {
         return res.status(400).json({ message: "Current password is incorrect" });
       }
 
       const hashedPassword = await bcrypt.hash(newPassword, 10);
-      await storage.updateUserPassword(req.user.id, hashedPassword);
+      await storage.updateUserPassword(req.user!.id, hashedPassword);
 
       res.json({ message: "Password updated successfully" });
     } catch (error) {
