@@ -376,7 +376,10 @@ export default function ExploreFlPage() {
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
                                   <div>
-                                    <span className="text-muted-foreground">ID:</span> {userToShow?.id || project.owner?.id || "N/A"}
+                                    <span className="text-muted-foreground">Project ID:</span> {project.id}
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Owner ID:</span> {userToShow?.id || project.owner?.id || "N/A"}
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Username:</span> @{userToShow?.username || project.owner?.username || "Anonymous"}
@@ -385,10 +388,11 @@ export default function ExploreFlPage() {
                                     <span className="text-muted-foreground">Public Name:</span> {fullUser?.public_name || fullUser?.display_name || userToShow?.username || project.owner?.username || "Not available"}
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Country:</span> {fullUser?.location?.country?.name || project.owner?.country?.name || "Not specified"}
-                                  </div>
-                                  <div>
-                                    <span className="text-muted-foreground">City:</span> {fullUser?.location?.city || "Not specified"}
+                                    <span className="text-muted-foreground">Location:</span> {
+                                      [fullUser?.location?.city, fullUser?.location?.country?.name || project.owner?.country?.name]
+                                        .filter(Boolean)
+                                        .join(", ") || "Not specified"
+                                    }
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Reviews:</span> {fullUser?.reputation?.entire_site?.overall?.count || userToShow?.reputation?.entire_site?.overall?.count || project.owner?.reputation?.entire_site?.overall?.count || 0} reviews
@@ -442,17 +446,15 @@ export default function ExploreFlPage() {
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                             <div className="flex items-center text-muted-foreground">
                               <DollarSign className="w-4 h-4 mr-2" />
-                              <span>{formatBudget(project.currency, project.budget)}</span>
+                              <span>{project.type === 'FIXED' ? 'Fixed' : 'Hourly'}: {formatBudget(project.currency, project.budget)}</span>
                             </div>
                             <div className="flex items-center text-muted-foreground">
                               <User className="w-4 h-4 mr-2" />
                               <span>Avg Bid: {formatAverageBid(project.bid_stats?.bid_avg, project.currency)}</span>
                             </div>
                             <div className="flex items-center text-muted-foreground">
-                              <MapPin className="w-4 h-4 mr-2" />
-                              <span>
-                                {project.location?.country?.name || project.owner?.country?.name || "Remote"}
-                              </span>
+                              <User className="w-4 h-4 mr-2" />
+                              <span>Total Bids: {project.bid_stats?.bid_count || 0}</span>
                             </div>
                             <div className="flex items-center text-muted-foreground">
                               <Clock className="w-4 h-4 mr-2" />
