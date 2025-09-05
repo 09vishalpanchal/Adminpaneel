@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -69,7 +69,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         {/* Navigation Menu */}
         <nav className="p-4 space-y-2">
           {navigationItems.map((item) => (
-            <a
+            <Link
               key={item.label}
               href={item.href}
               className={cn(
@@ -83,7 +83,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             >
               <item.icon className="w-5 h-5" />
               {!sidebarCollapsed && <span>{item.label}</span>}
-            </a>
+            </Link>
           ))}
         </nav>
       </div>
@@ -98,7 +98,13 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         {/* Header */}
         <header className="h-16 bg-card border-b border-border px-6 flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <h1 className="text-xl font-semibold text-foreground">Dashboard</h1>
+            <h1 className="text-xl font-semibold text-foreground">
+              {location === "/dashboard" && "Dashboard"}
+              {location === "/explore-fl" && "Explore FL"}
+              {location === "/project-leads" && "Project Leads"}
+              {location === "/analytics" && "Analytics"}
+              {location === "/settings" && "Settings"}
+            </h1>
           </div>
 
           <div className="flex items-center space-x-4">
