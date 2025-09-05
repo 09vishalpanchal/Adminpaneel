@@ -31,6 +31,8 @@ export const projects = pgTable("projects", {
   submitdate: timestamp("submitdate"),
   featured: boolean("featured").default(false),
   urgent: boolean("urgent").default(false),
+  // Project owner information (from Freelancer API)
+  ownerData: jsonb("owner_data"),
   userId: varchar("user_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });

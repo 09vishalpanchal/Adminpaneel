@@ -221,9 +221,12 @@ export default function ExploreFlPage() {
     }
   }, [projects]);
 
-  // Save project mutation - optimized to save only essential data
+  // Save project mutation - includes user data for local storage
   const saveProjectMutation = useMutation({
     mutationFn: async (project: FreelancerProject) => {
+      // Get full user data for this project owner
+      const fullUser = getFullUserData(project.owner_id);
+      
       const projectData = {
         freelancerId: project.id,
         ownerId: project.owner_id,
@@ -245,6 +248,21 @@ export default function ExploreFlPage() {
         submitdate: new Date(project.submitdate * 1000).toISOString(),
         featured: project.featured || false,
         urgent: project.urgent || false,
+        // Save user data for Project Leads page
+        ownerData: {
+          id: project.owner?.id || project.owner_id,
+          username: fullUser?.username || project.owner?.username || "Anonymous",
+          display_name: fullUser?.display_name || fullUser?.public_name || project.owner?.public_name || project.owner?.display_name,
+          avatar: fullUser?.avatar_large_cdn || fullUser?.avatar_cdn || (fullUser?.avatar_large ? `https:${fullUser.avatar_large}` : null) || (fullUser?.avatar ? `https:${fullUser.avatar}` : null) || project.owner?.avatar_32_url || project.owner?.avatar_large_url,
+          location: {
+            city: fullUser?.location?.city || project.owner?.country?.name,
+            country: fullUser?.location?.country?.name || project.owner?.country?.name
+          },
+          registration_date: fullUser?.registration_date || project.owner?.registration_date,
+          reputation: fullUser?.reputation || project.owner?.reputation,
+          role: fullUser?.role || fullUser?.chosen_role,
+          hourly_rate: fullUser?.hourly_rate
+        }
       };
 
       const response = await apiRequest("POST", "/api/projects", projectData);

@@ -180,10 +180,14 @@ export default function ProjectLeadsPage() {
                             )}
                           </div>
 
-                          {/* Project Information */}
+                          {/* User Information */}
                           <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
                               <div className="flex items-center mb-3">
                                 <Avatar className="w-8 h-8 mr-3">
+                                  <AvatarImage 
+                                    src={(project.ownerData as any)?.avatar} 
+                                    alt={(project.ownerData as any)?.display_name || (project.ownerData as any)?.username || "User"}
+                                  />
                                   <AvatarFallback>
                                     <User className="w-4 h-4" />
                                   </AvatarFallback>
@@ -197,6 +201,33 @@ export default function ProjectLeadsPage() {
                                 <div>
                                   <span className="text-muted-foreground">Owner ID:</span> {project.ownerId}
                                 </div>
+                                <div>
+                                  <span className="text-muted-foreground">Username:</span> @{(project.ownerData as any)?.username || "Anonymous"}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Public Name:</span> {(project.ownerData as any)?.display_name || "Not available"}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Location:</span> {
+                                    [(project.ownerData as any)?.location?.city, (project.ownerData as any)?.location?.country]
+                                      .filter(Boolean)
+                                      .join(", ") || "Not specified"
+                                  }
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Reviews:</span> {(project.ownerData as any)?.reputation?.entire_site?.overall?.count || 0} reviews
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate((project.ownerData as any)?.registration_date || 0)}
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Role:</span> {(project.ownerData as any)?.role || "Not specified"}
+                                </div>
+                                {(project.ownerData as any)?.hourly_rate && (
+                                  <div>
+                                    <span className="text-muted-foreground">Hourly Rate:</span> ${(project.ownerData as any)?.hourly_rate}/hr
+                                  </div>
+                                )}
                                 <div>
                                   <span className="text-muted-foreground">Saved:</span> {project.createdAt ? formatTimeAgo(project.createdAt) : 'N/A'}
                                 </div>
