@@ -326,21 +326,29 @@ export default function ExploreFlPage() {
                             const fullUser = getFullUserData(project.owner_id);
                             const userToShow = fullUser || project.owner;
                             
+                            const avatarUrl = fullUser?.avatar?.avatar_large_cdn || 
+                                            fullUser?.avatar?.avatar_64_url || 
+                                            fullUser?.avatar?.avatar_32_url || 
+                                            fullUser?.profile_image ||
+                                            project.owner?.avatar_32_url ||
+                                            project.owner?.avatar_large_url;
+                            
+                            console.log("Avatar debug for project", project.id, ":", {
+                              fullUser: fullUser,
+                              avatar: fullUser?.avatar,
+                              avatarUrl: avatarUrl,
+                              owner: project.owner
+                            });
                             
                             return (
                               <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
                                 <div className="flex items-center mb-3">
                                   <Avatar className="w-8 h-8 mr-3">
                                     <AvatarImage 
-                                      src={
-                                        fullUser?.avatar?.avatar_large_cdn || 
-                                        fullUser?.avatar?.avatar_64_url || 
-                                        fullUser?.avatar?.avatar_32_url || 
-                                        fullUser?.profile_image ||
-                                        project.owner?.avatar_32_url ||
-                                        project.owner?.avatar_large_url
-                                      } 
+                                      src={avatarUrl} 
                                       alt={fullUser?.display_name || userToShow?.username || "User"}
+                                      onError={(e) => console.log("Avatar failed to load:", avatarUrl, e)}
+                                      onLoad={() => console.log("Avatar loaded successfully:", avatarUrl)}
                                     />
                                     <AvatarFallback>
                                       <User className="w-4 h-4" />
