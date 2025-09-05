@@ -79,13 +79,10 @@ interface FreelancerUser {
   limited_account: boolean;
   display_name: string;
   public_name?: string;
-  avatar?: {
-    avatar_32_url?: string;
-    avatar_64_url?: string;
-    avatar_128_url?: string;
-    avatar_large_url?: string;
-    avatar_large_cdn?: string;
-  };
+  avatar?: string;
+  avatar_cdn?: string;
+  avatar_large?: string;
+  avatar_large_cdn?: string;
   profile_image?: string;
   location?: {
     country?: {
@@ -326,19 +323,13 @@ export default function ExploreFlPage() {
                             const fullUser = getFullUserData(project.owner_id);
                             const userToShow = fullUser || project.owner;
                             
-                            const avatarUrl = fullUser?.avatar?.avatar_large_cdn || 
-                                            fullUser?.avatar?.avatar_64_url || 
-                                            fullUser?.avatar?.avatar_32_url || 
-                                            fullUser?.profile_image ||
+                            const avatarUrl = fullUser?.avatar_large_cdn || 
+                                            fullUser?.avatar_cdn || 
+                                            (fullUser?.avatar_large ? `https:${fullUser.avatar_large}` : null) ||
+                                            (fullUser?.avatar ? `https:${fullUser.avatar}` : null) ||
                                             project.owner?.avatar_32_url ||
                                             project.owner?.avatar_large_url;
                             
-                            console.log("Avatar debug for project", project.id, ":", {
-                              fullUser: fullUser,
-                              avatar: fullUser?.avatar,
-                              avatarUrl: avatarUrl,
-                              owner: project.owner
-                            });
                             
                             return (
                               <div className="mb-4 p-3 bg-muted/50 rounded-lg border">
@@ -347,8 +338,6 @@ export default function ExploreFlPage() {
                                     <AvatarImage 
                                       src={avatarUrl} 
                                       alt={fullUser?.display_name || userToShow?.username || "User"}
-                                      onError={(e) => console.log("Avatar failed to load:", avatarUrl, e)}
-                                      onLoad={() => console.log("Avatar loaded successfully:", avatarUrl)}
                                     />
                                     <AvatarFallback>
                                       <User className="w-4 h-4" />
