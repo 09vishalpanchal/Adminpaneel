@@ -145,17 +145,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save project endpoint
   app.post("/api/projects", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
-      console.log("Received project data:", JSON.stringify(req.body, null, 2));
       const projectData = insertProjectSchema.parse(req.body);
       const savedProject = await storage.saveProject(projectData, req.user!.id);
       res.json(savedProject);
     } catch (error) {
-      console.error("Project validation error:", error);
-      if (error instanceof Error) {
-        res.status(400).json({ message: error.message });
-      } else {
-        res.status(400).json({ message: "Invalid project data" });
-      }
+      res.status(400).json({ message: "Invalid project data" });
     }
   });
 

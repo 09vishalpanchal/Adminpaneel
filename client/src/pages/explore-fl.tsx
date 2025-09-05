@@ -114,7 +114,7 @@ export default function ExploreFlPage() {
         budget: project.budget,
         owner: project.owner,
         jobs: project.jobs,
-        submitdate: new Date(project.submitdate * 1000),
+        submitdate: new Date(project.submitdate * 1000).toISOString(),
         featured: project.featured,
         urgent: project.urgent,
         hidebids: project.hidebids,
