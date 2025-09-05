@@ -39,6 +39,14 @@ export default function LoginPage() {
     }
   };
 
+  const handleQuickLogin = async () => {
+    form.setValue("username", "admin");
+    form.setValue("password", "admin123");
+    await onSubmit({ username: "admin", password: "admin123" });
+  };
+
+  const isDevelopment = import.meta.env.MODE === 'development';
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
       <div className="w-full max-w-md">
@@ -110,21 +118,37 @@ export default function LoginPage() {
                   Password: admin123
                 </div>
 
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={isLoading}
-                  data-testid="button-login"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Signing In...
-                    </>
-                  ) : (
-                    "Sign In"
+                <div className="space-y-3">
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={isLoading}
+                    data-testid="button-login"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Signing In...
+                      </>
+                    ) : (
+                      "Sign In"
+                    )}
+                  </Button>
+
+                  {isDevelopment && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={handleQuickLogin}
+                      disabled={isLoading}
+                      data-testid="button-quick-login"
+                    >
+                      <Shield className="mr-2 h-4 w-4" />
+                      Quick Login (Dev)
+                    </Button>
                   )}
-                </Button>
+                </div>
               </form>
             </Form>
 
