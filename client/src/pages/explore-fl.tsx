@@ -353,7 +353,7 @@ export default function ExploreFlPage() {
                                     <span className="text-muted-foreground">Username:</span> @{userToShow?.username || project.owner?.username || "Anonymous"}
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Public Name:</span> {fullUser?.display_name || userToShow?.username || project.owner?.username || "Not available"}
+                                    <span className="text-muted-foreground">Public Name:</span> {fullUser?.public_name || fullUser?.display_name || userToShow?.username || project.owner?.username || "Not available"}
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Country:</span> {fullUser?.location?.country?.name || project.owner?.country?.name || "Not specified"}
