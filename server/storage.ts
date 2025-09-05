@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Session } from "@shared/schema";
+import { type User, type InsertUser, type Session, type Project, type InsertProject } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 
@@ -11,15 +11,21 @@ export interface IStorage {
   getSessionByToken(token: string): Promise<Session | undefined>;
   deleteSession(token: string): Promise<void>;
   deleteExpiredSessions(): Promise<void>;
+  saveProject(project: InsertProject, userId: string): Promise<Project>;
+  getSavedProjects(userId: string): Promise<Project[]>;
+  isProjectSaved(freelancerId: number, userId: string): Promise<boolean>;
+  deleteProject(id: string, userId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private sessions: Map<string, Session>;
+  private projects: Map<string, Project>;
 
   constructor() {
     this.users = new Map();
     this.sessions = new Map();
+    this.projects = new Map();
     this.initializeDefaultAdmin();
   }
 
@@ -98,6 +104,55 @@ export class MemStorage implements IStorage {
       ([, session]) => session.expiresAt <= now
     );
     expiredSessions.forEach(([id]) => this.sessions.delete(id));
+  }
+
+  async saveProject(project: InsertProject, userId: string): Promise<Project> {
+    const id = randomUUID();
+    const savedProject: Project = {
+      id,
+      freelancerId: project.freelancerId,
+      title: project.title,
+      description: project.description || null,
+      preview_description: project.preview_description || null,
+      type: project.type || null,
+      currency: project.currency || null,
+      budget: project.budget || null,
+      owner: project.owner || null,
+      jobs: project.jobs || null,
+      submitdate: project.submitdate || null,
+      featured: project.featured || false,
+      urgent: project.urgent || false,
+      hidebids: project.hidebids || false,
+      nonpublic: project.nonpublic || false,
+      bid_stats: project.bid_stats || null,
+      location: project.location || null,
+      local: project.local || false,
+      language: project.language || null,
+      upgrades: project.upgrades || null,
+      userId,
+      createdAt: new Date(),
+    };
+    this.projects.set(id, savedProject);
+    return savedProject;
+  }
+
+  async getSavedProjects(userId: string): Promise<Project[]> {
+    return Array.from(this.projects.values()).filter(
+      (project) => project.userId === userId
+    );
+  }
+
+  async isProjectSaved(freelancerId: number, userId: string): Promise<boolean> {
+    return Array.from(this.projects.values()).some(
+      (project) => project.freelancerId === freelancerId && project.userId === userId
+    );
+  }
+
+  async deleteProject(id: string, userId: string): Promise<void> {
+    const project = this.projects.get(id);
+    if (project && project.userId === userId) {
+      this.projects.delete(id);
+    }
   }
 }
 

@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import LoginPage from "@/pages/login";
 import DashboardPage from "@/pages/dashboard";
+import ExploreFlPage from "@/pages/explore-fl";
+import ProjectLeadsPage from "@/pages/project-leads";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -37,6 +39,16 @@ function Router() {
       <Route path="/dashboard">
         <ProtectedRoute>
           <DashboardPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/explore-fl">
+        <ProtectedRoute>
+          <ExploreFlPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/project-leads">
+        <ProtectedRoute>
+          <ProjectLeadsPage />
         </ProtectedRoute>
       </Route>
       <Route path="/">

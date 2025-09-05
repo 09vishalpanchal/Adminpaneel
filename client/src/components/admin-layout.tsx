@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ChangePasswordModal } from "./change-password-modal";
-import { Shield, Home, Users, BarChart3, Settings, FileText, ChevronLeft, User, Key, LogOut, Menu } from "lucide-react";
+import { Shield, Home, Users, BarChart3, Settings, FileText, ChevronLeft, User, Key, LogOut, Search, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminLayoutProps {
@@ -13,6 +14,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const { user, logout } = useAuth();
+  const [location] = useLocation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
 
@@ -27,11 +29,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   };
 
   const navigationItems = [
-    { icon: Home, label: "Dashboard", href: "/dashboard", active: true },
-    { icon: Users, label: "Users", href: "/users", active: false },
-    { icon: BarChart3, label: "Analytics", href: "/analytics", active: false },
-    { icon: Settings, label: "Settings", href: "/settings", active: false },
-    { icon: FileText, label: "Reports", href: "/reports", active: false },
+    { icon: Home, label: "Dashboard", href: "/dashboard", active: location === "/dashboard" },
+    { icon: Search, label: "Explore FL", href: "/explore-fl", active: location === "/explore-fl" },
+    { icon: Bookmark, label: "Project Leads", href: "/project-leads", active: location === "/project-leads" },
+    { icon: BarChart3, label: "Analytics", href: "/analytics", active: location === "/analytics" },
+    { icon: Settings, label: "Settings", href: "/settings", active: location === "/settings" },
   ];
 
   return (
@@ -77,7 +79,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 sidebarCollapsed && "justify-center"
               )}
-              data-testid={`nav-${item.label.toLowerCase()}`}
+              data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
             >
               <item.icon className="w-5 h-5" />
               {!sidebarCollapsed && <span>{item.label}</span>}

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -15,6 +15,31 @@ export const sessions = pgTable("sessions", {
   userId: varchar("user_id").references(() => users.id).notNull(),
   token: text("token").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const projects = pgTable("projects", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  freelancerId: integer("freelancer_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  preview_description: text("preview_description"),
+  type: text("type"),
+  currency: jsonb("currency"),
+  budget: jsonb("budget"),
+  owner: jsonb("owner"),
+  jobs: jsonb("jobs"),
+  submitdate: timestamp("submitdate"),
+  featured: boolean("featured").default(false),
+  urgent: boolean("urgent").default(false),
+  hidebids: boolean("hidebids").default(false),
+  nonpublic: boolean("nonpublic").default(false),
+  bid_stats: jsonb("bid_stats"),
+  location: jsonb("location"),
+  local: boolean("local").default(false),
+  language: text("language"),
+  upgrades: jsonb("upgrades"),
+  userId: varchar("user_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -37,8 +62,16 @@ export const changePasswordSchema = z.object({
   path: ["confirmPassword"],
 });
 
+export const insertProjectSchema = createInsertSchema(projects).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

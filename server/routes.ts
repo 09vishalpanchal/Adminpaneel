@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { loginSchema, changePasswordSchema, type User } from "@shared/schema";
+import { loginSchema, changePasswordSchema, insertProjectSchema, type User } from "@shared/schema";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -124,6 +124,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Expired sessions cleaned up" });
     } catch (error) {
       res.status(500).json({ message: "Cleanup failed" });
+    }
+  });
+
+  // Freelancer API proxy endpoint
+  app.get("/api/freelancer/projects", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const limit = req.query.limit || "20";
+      const freelancerUrl = `https://www.freelancer.com/api/projects/0.1/projects/active?limit=${limit}&full_description=true&job_details=true&local_details=true&location_details=true&upgrade_details=true&user_country_details=true&user_details=true&user_employer_reputation=true&user_status=true&jobs%5B%5D=17&jobs%5B%5D=69&jobs%5B%5D=75&jobs%5B%5D=120&jobs%5B%5D=137&jobs%5B%5D=454&jobs%5B%5D=502&jobs%5B%5D=788&jobs%5B%5D=872&jobs%5B%5D=1031&jobs%5B%5D=2723&jobs%5B%5D=2839&languages%5B%5D=en&sort_field=submitdate&webapp=1&compact=true&new_errors=true&new_pools=true`;
+      
+      const response = await fetch(freelancerUrl);
+      const data = await response.json();
+      
+      res.json(data);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch projects from Freelancer API" });
+    }
+  });
+
+  // Save project endpoint
+  app.post("/api/projects", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const projectData = insertProjectSchema.parse(req.body);
+      const savedProject = await storage.saveProject(projectData, req.user!.id);
+      res.json(savedProject);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid project data" });
+    }
+  });
+
+  // Get saved projects endpoint
+  app.get("/api/projects", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const projects = await storage.getSavedProjects(req.user!.id);
+      res.json(projects);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get saved projects" });
+    }
+  });
+
+  // Check if project is saved endpoint
+  app.get("/api/projects/check/:freelancerId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const freelancerId = parseInt(req.params.freelancerId);
+      const isSaved = await storage.isProjectSaved(freelancerId, req.user!.id);
+      res.json({ saved: isSaved });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to check project status" });
+    }
+  });
+
+  // Delete project endpoint
+  app.delete("/api/projects/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      await storage.deleteProject(req.params.id, req.user!.id);
+      res.json({ message: "Project deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete project" });
     }
   });
 
