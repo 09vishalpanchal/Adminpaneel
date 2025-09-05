@@ -108,11 +108,14 @@ export default function ProjectLeadsPage() {
 
   // Process freelancer data when it loads
   useEffect(() => {
-    if (freelancerData?.result) {
-      setFullProjectsData({
-        projects: freelancerData.result.projects || [],
-        users: freelancerData.result.users || {}
-      });
+    if (freelancerData && typeof freelancerData === 'object') {
+      const data = freelancerData as any;
+      if (data.result) {
+        setFullProjectsData({
+          projects: data.result.projects || [],
+          users: data.result.users || {}
+        });
+      }
     }
   }, [freelancerData]);
 
@@ -222,9 +225,8 @@ export default function ProjectLeadsPage() {
                             {project.type && <Badge className="bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs shadow-lg">{project.type}</Badge>}
                           </div>
 
-                          {/* User Information */}
-                          {(fullUser || userToShow) && (
-                            <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                          {/* User Information - Always show like in Explore FL */}
+                          <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
                               <div className="flex items-center mb-3">
                                 <Avatar className="w-8 h-8 mr-3">
                                   <AvatarImage 
@@ -245,10 +247,10 @@ export default function ProjectLeadsPage() {
                                   <span className="text-muted-foreground">Owner ID:</span> {userToShow?.id || project.ownerId || "N/A"}
                                 </div>
                                 <div>
-                                  <span className="text-muted-foreground">Username:</span> @{userToShow?.username || "Anonymous"}
+                                  <span className="text-muted-foreground">Username:</span> @{userToShow?.username || fullProject?.owner?.username || "Anonymous"}
                                 </div>
                                 <div>
-                                  <span className="text-muted-foreground">Public Name:</span> {fullUser?.public_name || fullUser?.display_name || userToShow?.username || "Not available"}
+                                  <span className="text-muted-foreground">Public Name:</span> {fullUser?.public_name || fullUser?.display_name || userToShow?.username || fullProject?.owner?.username || "Not available"}
                                 </div>
                                 <div>
                                   <span className="text-muted-foreground">Location:</span> {
@@ -273,7 +275,6 @@ export default function ProjectLeadsPage() {
                                 )}
                               </div>
                             </div>
-                          )}
 
                           {/* Project Description */}
                           <div className="mb-4">
@@ -346,7 +347,7 @@ export default function ProjectLeadsPage() {
                                 </Badge>
                               )}
                             </div>
-                          )}
+                          </div>
 
                         </div>
 
