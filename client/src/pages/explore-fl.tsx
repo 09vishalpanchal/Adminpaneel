@@ -68,7 +68,11 @@ export default function ExploreFlPage() {
 
   // Fetch projects from Freelancer API
   const { data: projectsResponse, isLoading, error } = useQuery({
-    queryKey: ["/api/freelancer/projects", limit],
+    queryKey: ["/api/freelancer/projects", { limit }],
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/freelancer/projects?limit=${limit}`, undefined);
+      return response.json();
+    },
     retry: 1,
   });
 
