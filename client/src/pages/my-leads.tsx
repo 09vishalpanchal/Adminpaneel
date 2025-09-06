@@ -466,7 +466,6 @@ export default function MyLeads() {
                           </div>
                         </div>
                       )}
-                    </div>
                   </div>
                 </CardContent>
               </Card>
