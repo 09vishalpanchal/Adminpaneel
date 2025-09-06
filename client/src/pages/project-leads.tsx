@@ -169,88 +169,144 @@ export default function ProjectLeadsPage() {
                     <CardContent className="p-4">
                       {/* Client Contact Details */}
                       <div className="mb-4">
-                        <h4 className="text-md font-semibold text-gray-900 dark:text-white mb-2">Client Contact Details</h4>
-                        <div className="grid grid-cols-2 gap-3 text-sm">
-                          {project.clientName && (
-                            <div className="flex items-center">
-                              <User className="w-4 h-4 mr-2 text-blue-600" />
-                              <span className="text-gray-700 dark:text-gray-300">Name: {project.clientName}</span>
-                            </div>
-                          )}
-                          {project.clientEmail && (
-                            <div className="flex items-center">
-                              <Mail className="w-4 h-4 mr-2 text-green-600" />
-                              <span className="text-gray-700 dark:text-gray-300">Email: {project.clientEmail}</span>
-                            </div>
-                          )}
-                          {project.clientPhone && (
-                            <div className="flex items-center">
-                              <Phone className="w-4 h-4 mr-2 text-purple-600" />
-                              <span className="text-gray-700 dark:text-gray-300">Phone: {project.clientPhone}</span>
-                            </div>
-                          )}
-                          {project.facebookUrl && (
-                            <div className="flex items-center">
-                              <Globe className="w-4 h-4 mr-2 text-blue-500" />
-                              <span className="text-gray-700 dark:text-gray-300">Facebook: Available</span>
-                            </div>
-                          )}
-                          {project.linkedinUrl && (
-                            <div className="flex items-center">
-                              <Globe className="w-4 h-4 mr-2 text-blue-700" />
-                              <span className="text-gray-700 dark:text-gray-300">LinkedIn: Available</span>
-                            </div>
-                          )}
-                          {project.otherUrl && (
-                            <div className="flex items-center">
-                              <Globe className="w-4 h-4 mr-2 text-gray-600" />
-                              <span className="text-gray-700 dark:text-gray-300">Other URL: Available</span>
-                            </div>
-                          )}
+                        <h4 className="text-md font-semibold text-blue-600 dark:text-blue-400 mb-3 flex items-center">
+                          <User className="w-4 h-4 mr-2" />
+                          Client Contact Details
+                        </h4>
+                        <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                          <div className="grid grid-cols-2 gap-4 text-sm">
+                            {project.clientName && (
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400 font-medium flex items-center">
+                                  <User className="w-3 h-3 mr-1" /> Name:
+                                </span>
+                                <span className="text-gray-900 dark:text-white">{project.clientName}</span>
+                              </div>
+                            )}
+                            {project.clientEmail && (
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400 font-medium flex items-center">
+                                  <Mail className="w-3 h-3 mr-1" /> Email:
+                                </span>
+                                <span className="text-blue-600 dark:text-blue-400">{project.clientEmail}</span>
+                              </div>
+                            )}
+                            {project.clientPhone && (
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400 font-medium flex items-center">
+                                  <Phone className="w-3 h-3 mr-1" /> Phone:
+                                </span>
+                                <span className="text-gray-900 dark:text-white">{project.clientPhone}</span>
+                              </div>
+                            )}
+                            {project.facebookUrl && (
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400 font-medium flex items-center">
+                                  <Globe className="w-3 h-3 mr-1" /> Facebook:
+                                </span>
+                                <span className="text-blue-600 dark:text-blue-400">Profile</span>
+                              </div>
+                            )}
+                            {project.linkedinUrl && (
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400 font-medium flex items-center">
+                                  <Globe className="w-3 h-3 mr-1" /> LinkedIn:
+                                </span>
+                                <span className="text-blue-600 dark:text-blue-400">Profile</span>
+                              </div>
+                            )}
+                            {project.otherUrl && (
+                              <div>
+                                <span className="text-gray-600 dark:text-gray-400 font-medium flex items-center">
+                                  <Globe className="w-3 h-3 mr-1" /> Website:
+                                </span>
+                                <span className="text-blue-600 dark:text-blue-400">Link</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
 
                       {/* Project Owner Details */}
                       {project.ownerData && (
                         <div className="mb-4">
-                          <h4 className="text-md font-semibold text-gray-900 dark:text-white mb-2">Project Owner Details</h4>
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            {(project.ownerData as any)?.display_name && (
-                              <div className="flex items-center">
-                                <User className="w-4 h-4 mr-2 text-blue-600" />
-                                <span className="text-gray-700 dark:text-gray-300">Name: {(project.ownerData as any).display_name}</span>
+                          <h4 className="text-md font-semibold text-gray-900 dark:text-white mb-3">Project Owner</h4>
+                          {(project.ownerData as any)?.display_name && (
+                            <div className="flex items-center mb-2">
+                              <div className="w-10 h-10 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center mr-3">
+                                <User className="w-5 h-5 text-gray-600 dark:text-gray-300" />
                               </div>
-                            )}
-                            {(project.ownerData as any)?.username && (
-                              <div className="flex items-center">
-                                <AtSign className="w-4 h-4 mr-2 text-gray-600" />
-                                <span className="text-gray-700 dark:text-gray-300">Username: {(project.ownerData as any).username}</span>
+                              <div>
+                                <div className="font-medium text-gray-900 dark:text-white">{(project.ownerData as any).display_name}</div>
+                                {(project.ownerData as any)?.username && (
+                                  <div className="text-sm text-gray-600 dark:text-gray-400">@{(project.ownerData as any).username}</div>
+                                )}
                               </div>
-                            )}
-                            {(project.ownerData as any)?.location?.country && (
-                              <div className="flex items-center">
-                                <MapPin className="w-4 h-4 mr-2 text-red-600" />
-                                <span className="text-gray-700 dark:text-gray-300">Location: {(project.ownerData as any).location.country}</span>
-                              </div>
-                            )}
-                            {(project.ownerData as any)?.reviews !== undefined && (
-                              <div className="flex items-center">
-                                <Star className="w-4 h-4 mr-2 text-yellow-600" />
-                                <span className="text-gray-700 dark:text-gray-300">Reviews: {(project.ownerData as any).reviews}</span>
-                              </div>
-                            )}
-                            {(project.ownerData as any)?.reputation !== undefined && (
-                              <div className="flex items-center">
-                                <Trophy className="w-4 h-4 mr-2 text-orange-600" />
-                                <span className="text-gray-700 dark:text-gray-300">Reputation: {(project.ownerData as any).reputation}</span>
-                              </div>
-                            )}
-                            {(project.ownerData as any)?.registration_date && (
-                              <div className="flex items-center">
-                                <Calendar className="w-4 h-4 mr-2 text-green-600" />
-                                <span className="text-gray-700 dark:text-gray-300">Member since: {new Date((project.ownerData as any).registration_date * 1000).getFullYear()}</span>
-                              </div>
-                            )}
+                            </div>
+                          )}
+                          <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                            <div className="grid grid-cols-3 gap-4 text-sm">
+                              {project.freelancerId && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Project ID:</span>
+                                  <div className="text-gray-900 dark:text-white">{project.freelancerId}</div>
+                                </div>
+                              )}
+                              {project.ownerId && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Owner ID:</span>
+                                  <div className="text-gray-900 dark:text-white">{project.ownerId}</div>
+                                </div>
+                              )}
+                              {(project.ownerData as any)?.display_name && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Public Name:</span>
+                                  <div className="text-gray-900 dark:text-white">{(project.ownerData as any).display_name}</div>
+                                </div>
+                              )}
+                              {(project.ownerData as any)?.location?.country && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Location:</span>
+                                  <div className="text-gray-900 dark:text-white">
+                                    {(project.ownerData as any).location.city ? `${(project.ownerData as any).location.city}, ` : ''}
+                                    {(project.ownerData as any).location.country}
+                                  </div>
+                                </div>
+                              )}
+                              {(project.ownerData as any)?.reviews !== undefined && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Reviews:</span>
+                                  <div className="text-gray-900 dark:text-white">{(project.ownerData as any).reviews} reviews</div>
+                                </div>
+                              )}
+                              {(project.ownerData as any)?.registration_date && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Registered:</span>
+                                  <div className="text-gray-900 dark:text-white">
+                                    {(() => {
+                                      const regDate = new Date((project.ownerData as any).registration_date * 1000);
+                                      const now = new Date();
+                                      const diffTime = now.getTime() - regDate.getTime();
+                                      const diffYears = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 365));
+                                      const diffMonths = Math.floor((diffTime % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
+                                      return `${diffYears} years ${diffMonths} months ago`;
+                                    })()} 
+                                  </div>
+                                </div>
+                              )}
+                              {(project.ownerData as any)?.role && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Role:</span>
+                                  <div className="text-gray-900 dark:text-white">{(project.ownerData as any).role}</div>
+                                </div>
+                              )}
+                              {(project.ownerData as any)?.hourly_rate && (
+                                <div>
+                                  <span className="text-gray-600 dark:text-gray-400 font-medium">Hourly Rate:</span>
+                                  <div className="text-gray-900 dark:text-white">${(project.ownerData as any).hourly_rate}/hr</div>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       )}
