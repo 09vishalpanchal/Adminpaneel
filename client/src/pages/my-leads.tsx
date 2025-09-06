@@ -36,6 +36,7 @@ export default function MyLeads() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarContent, setSidebarContent] = useState<'add' | 'edit'>('add');
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -138,10 +139,25 @@ export default function MyLeads() {
       {/* Advanced Filters */}
       <Card className="border-0 shadow-lg">
         <CardHeader className="pb-4">
-          <CardTitle className="text-lg font-semibold flex items-center gap-2">
-            <Search className="h-5 w-5 text-blue-600" />
-            Advanced Filters
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg font-semibold flex items-center gap-2">
+              <Search className="h-5 w-5 text-blue-600" />
+              Advanced Filters
+            </CardTitle>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFiltersExpanded(!filtersExpanded)}
+              data-testid="button-toggle-filters"
+              className="h-8 w-8 p-0"
+            >
+              {filtersExpanded ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Primary Search */}
@@ -217,37 +233,39 @@ export default function MyLeads() {
           </div>
           
           {/* Advanced Search Fields */}
-          <div className="border-t pt-4">
-            <h4 className="text-sm font-medium text-gray-700 mb-3">Advanced Search</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm text-gray-600">Social Media</label>
-                <Input
-                  data-testid="input-social-media-filter"
-                  placeholder="Search in social media links..."
-                  value={socialMediaFilter}
-                  onChange={(e) => {
-                    setSocialMediaFilter(e.target.value);
-                    resetFilters();
-                  }}
-                  className="h-10"
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm text-gray-600">Additional Information</label>
-                <Input
-                  data-testid="input-additional-info-filter"
-                  placeholder="Search in additional notes..."
-                  value={additionalInfoFilter}
-                  onChange={(e) => {
-                    setAdditionalInfoFilter(e.target.value);
-                    resetFilters();
-                  }}
-                  className="h-10"
-                />
+          {filtersExpanded && (
+            <div className="border-t pt-4 animate-in slide-in-from-top duration-200">
+              <h4 className="text-sm font-medium text-gray-700 mb-3">Advanced Search</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="text-sm text-gray-600">Social Media</label>
+                  <Input
+                    data-testid="input-social-media-filter"
+                    placeholder="Search in social media links..."
+                    value={socialMediaFilter}
+                    onChange={(e) => {
+                      setSocialMediaFilter(e.target.value);
+                      resetFilters();
+                    }}
+                    className="h-10"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm text-gray-600">Additional Information</label>
+                  <Input
+                    data-testid="input-additional-info-filter"
+                    placeholder="Search in additional notes..."
+                    value={additionalInfoFilter}
+                    onChange={(e) => {
+                      setAdditionalInfoFilter(e.target.value);
+                      resetFilters();
+                    }}
+                    className="h-10"
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Results Summary */}
           <div className="flex items-center justify-between text-sm text-gray-600 bg-gray-50 px-4 py-2 rounded-lg">
