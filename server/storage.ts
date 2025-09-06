@@ -22,7 +22,13 @@ export interface IStorage {
   deleteFlClients(userId: string): Promise<void>;
   // My Leads CRUD operations
   createMyLead(leadData: InsertMyLead, userId: string): Promise<MyLead>;
-  getMyLeads(userId: string): Promise<MyLead[]>;
+  getMyLeads(userId: string, filters?: { 
+    search?: string; 
+    status?: string; 
+    source?: string; 
+    socialMedia?: string; 
+    additionalInfo?: string; 
+  }, page?: number, limit?: number): Promise<{ leads: MyLead[]; total: number; page: number; totalPages: number; }>;
   getMyLead(id: string, userId: string): Promise<MyLead | undefined>;
   updateMyLead(id: string, updates: Partial<MyLead>, userId: string): Promise<MyLead | null>;
   deleteMyLead(id: string, userId: string): Promise<void>;
@@ -274,10 +280,82 @@ export class MemStorage implements IStorage {
     return lead;
   }
 
-  async getMyLeads(userId: string): Promise<MyLead[]> {
-    return Array.from(this.myLeads.values()).filter(
+  async getMyLeads(
+    userId: string, 
+    filters?: { 
+      search?: string; 
+      status?: string; 
+      source?: string; 
+      socialMedia?: string; 
+      additionalInfo?: string; 
+    }, 
+    page: number = 1, 
+    limit: number = 30
+  ): Promise<{ leads: MyLead[]; total: number; page: number; totalPages: number; }> {
+    let filteredLeads = Array.from(this.myLeads.values()).filter(
       (lead) => lead.userId === userId
     );
+
+    // Apply filters
+    if (filters) {
+      if (filters.search) {
+        const searchLower = filters.search.toLowerCase();
+        filteredLeads = filteredLeads.filter(lead => [
+          lead.name,
+          lead.email,
+          lead.phone,
+          ...(lead.socialMediaUrls as any[])?.map((sm: any) => sm.url) || [],
+          ...(lead.additionalInfo as any[])?.map((info: any) => info.value) || []
+        ].some(field => 
+          field?.toLowerCase().includes(searchLower)
+        ));
+      }
+
+      if (filters.status && filters.status !== "all") {
+        filteredLeads = filteredLeads.filter(lead => lead.status === filters.status);
+      }
+
+      if (filters.source && filters.source !== "all") {
+        filteredLeads = filteredLeads.filter(lead => lead.leadSource === filters.source);
+      }
+
+      if (filters.socialMedia) {
+        const socialMediaLower = filters.socialMedia.toLowerCase();
+        filteredLeads = filteredLeads.filter(lead => 
+          (lead.socialMediaUrls as any[])?.some((sm: any) => 
+            sm.name?.toLowerCase().includes(socialMediaLower) || 
+            sm.url?.toLowerCase().includes(socialMediaLower)
+          )
+        );
+      }
+
+      if (filters.additionalInfo) {
+        const additionalInfoLower = filters.additionalInfo.toLowerCase();
+        filteredLeads = filteredLeads.filter(lead => 
+          (lead.additionalInfo as any[])?.some((info: any) => 
+            info.label?.toLowerCase().includes(additionalInfoLower) || 
+            info.value?.toLowerCase().includes(additionalInfoLower)
+          )
+        );
+      }
+    }
+
+    // Sort by creation date (newest first)
+    filteredLeads.sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+
+    // Apply pagination
+    const total = filteredLeads.length;
+    const totalPages = Math.ceil(total / limit);
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    const paginatedLeads = filteredLeads.slice(startIndex, endIndex);
+
+    return {
+      leads: paginatedLeads,
+      total,
+      page,
+      totalPages
+    };
   }
 
   async getMyLead(id: string, userId: string): Promise<MyLead | undefined> {

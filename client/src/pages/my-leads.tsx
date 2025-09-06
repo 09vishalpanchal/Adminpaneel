@@ -28,6 +28,9 @@ export default function MyLeads() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sourceFilter, setSourceFilter] = useState<string>("all");
+  const [socialMediaFilter, setSocialMediaFilter] = useState("");
+  const [additionalInfoFilter, setAdditionalInfoFilter] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [expandedLeads, setExpandedLeads] = useState<Set<string>>(new Set());
   const [editingLead, setEditingLead] = useState<MyLead | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -35,11 +38,31 @@ export default function MyLeads() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch leads
-  const { data: leads = [], isLoading } = useQuery<MyLead[]>({
-    queryKey: ['/api/my-leads'],
+  // Fetch leads with filters and pagination
+  const { data: leadsData, isLoading } = useQuery({
+    queryKey: ['/api/my-leads', searchTerm, statusFilter, sourceFilter, socialMediaFilter, additionalInfoFilter, currentPage],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (statusFilter !== 'all') params.append('status', statusFilter);
+      if (sourceFilter !== 'all') params.append('source', sourceFilter);
+      if (socialMediaFilter) params.append('socialMedia', socialMediaFilter);
+      if (additionalInfoFilter) params.append('additionalInfo', additionalInfoFilter);
+      params.append('page', currentPage.toString());
+      params.append('limit', '30');
+      
+      return fetch(`/api/my-leads?${params.toString()}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        },
+      }).then(res => res.json());
+    },
     refetchOnWindowFocus: false,
   });
+
+  const leads = leadsData?.leads || [];
+  const totalPages = leadsData?.totalPages || 1;
+  const total = leadsData?.total || 0;
 
   // Delete lead mutation
   const deleteMutation = useMutation({
@@ -58,22 +81,10 @@ export default function MyLeads() {
     },
   });
 
-  // Filter leads
-  const filteredLeads = leads.filter(lead => {
-    const matchesSearch = !searchTerm || [
-      lead.name,
-      lead.email,
-      lead.phone,
-      ...(lead.socialMediaUrls as SocialMediaUrl[])?.map(sm => sm.url) || []
-    ].some(field => 
-      field?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    
-    const matchesStatus = statusFilter === "all" || lead.status === statusFilter;
-    const matchesSource = sourceFilter === "all" || lead.leadSource === sourceFilter;
-    
-    return matchesSearch && matchesStatus && matchesSource;
-  });
+  // Reset to first page when filters change
+  const resetFilters = () => {
+    setCurrentPage(1);
+  };
 
   const toggleExpanded = (leadId: string) => {
     const newExpanded = new Set(expandedLeads);
@@ -147,11 +158,17 @@ export default function MyLeads() {
                 data-testid="input-search"
                 placeholder="Search leads..."
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  resetFilters();
+                }}
                 className="pl-10"
               />
             </div>
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <Select value={statusFilter} onValueChange={(value) => {
+              setStatusFilter(value);
+              resetFilters();
+            }}>
               <SelectTrigger data-testid="select-status-filter">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
@@ -162,7 +179,10 @@ export default function MyLeads() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={sourceFilter} onValueChange={setSourceFilter}>
+            <Select value={sourceFilter} onValueChange={(value) => {
+              setSourceFilter(value);
+              resetFilters();
+            }}>
               <SelectTrigger data-testid="select-source-filter">
                 <SelectValue placeholder="Filter by source" />
               </SelectTrigger>
@@ -173,8 +193,34 @@ export default function MyLeads() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          
+          {/* Additional Filters Row */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Input
+                data-testid="input-social-media-filter"
+                placeholder="Filter by social media..."
+                value={socialMediaFilter}
+                onChange={(e) => {
+                  setSocialMediaFilter(e.target.value);
+                  resetFilters();
+                }}
+              />
+            </div>
+            <div>
+              <Input
+                data-testid="input-additional-info-filter"
+                placeholder="Filter by additional info..."
+                value={additionalInfoFilter}
+                onChange={(e) => {
+                  setAdditionalInfoFilter(e.target.value);
+                  resetFilters();
+                }}
+              />
+            </div>
             <div className="text-sm text-gray-500 flex items-center">
-              {filteredLeads.length} lead{filteredLeads.length !== 1 ? 's' : ''} found
+              {total} lead{total !== 1 ? 's' : ''} found • Page {currentPage} of {totalPages}
             </div>
           </div>
         </CardContent>
@@ -182,14 +228,14 @@ export default function MyLeads() {
 
       {/* Leads List */}
       <div className="space-y-4">
-        {filteredLeads.length === 0 ? (
+        {leads.length === 0 ? (
           <Card>
             <CardContent className="text-center py-8">
               <div className="text-gray-500">No leads found</div>
             </CardContent>
           </Card>
         ) : (
-          filteredLeads.map((lead) => {
+          leads.map((lead: MyLead) => {
             const isExpanded = expandedLeads.has(lead.id);
             const socialMediaUrls = (lead.socialMediaUrls as SocialMediaUrl[]) || [];
             const additionalInfo = (lead.additionalInfo as AdditionalInfo[]) || [];
@@ -335,6 +381,56 @@ export default function MyLeads() {
           })
         )}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex justify-center items-center space-x-4 mt-6">
+          <Button
+            variant="outline"
+            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+            disabled={currentPage === 1}
+            data-testid="button-prev-page"
+          >
+            Previous
+          </Button>
+          
+          <div className="flex items-center space-x-2">
+            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              let pageNum;
+              if (totalPages <= 5) {
+                pageNum = i + 1;
+              } else if (currentPage <= 3) {
+                pageNum = i + 1;
+              } else if (currentPage >= totalPages - 2) {
+                pageNum = totalPages - 4 + i;
+              } else {
+                pageNum = currentPage - 2 + i;
+              }
+              
+              return (
+                <Button
+                  key={pageNum}
+                  variant={currentPage === pageNum ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentPage(pageNum)}
+                  data-testid={`button-page-${pageNum}`}
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
+          </div>
+          
+          <Button
+            variant="outline"
+            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+            disabled={currentPage === totalPages}
+            data-testid="button-next-page"
+          >
+            Next
+          </Button>
+        </div>
+      )}
 
       {/* Edit Lead Dialog */}
       {editingLead && (

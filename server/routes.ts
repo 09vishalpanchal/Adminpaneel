@@ -260,8 +260,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/my-leads", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
-      const leads = await storage.getMyLeads(req.user!.id);
-      res.json(leads);
+      const { search, status, source, socialMedia, additionalInfo, page = "1", limit = "30" } = req.query;
+      
+      const filters = {
+        search: search as string,
+        status: status as string,
+        source: source as string,
+        socialMedia: socialMedia as string,
+        additionalInfo: additionalInfo as string,
+      };
+      
+      // Remove empty filters
+      Object.keys(filters).forEach(key => {
+        if (!filters[key as keyof typeof filters]) {
+          delete filters[key as keyof typeof filters];
+        }
+      });
+      
+      const pageNum = parseInt(page as string, 10);
+      const limitNum = parseInt(limit as string, 10);
+      
+      const result = await storage.getMyLeads(
+        req.user!.id, 
+        Object.keys(filters).length > 0 ? filters : undefined,
+        pageNum,
+        limitNum
+      );
+      
+      res.json(result);
     } catch (error) {
       console.error("Error getting leads:", error);
       res.status(500).json({ error: "Failed to get leads" });
