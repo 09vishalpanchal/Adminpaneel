@@ -48,6 +48,17 @@ interface FreelancerProject {
         };
       };
     };
+    employer_reputation?: {
+      entire_site?: {
+        overall?: {
+          score?: number;
+          count?: number;
+        };
+      };
+      entire_history?: {
+        reviews?: number;
+      };
+    };
   };
   jobs: Array<{
     id: number;
@@ -285,6 +296,8 @@ export default function ExploreFlPage() {
           },
           registration_date: fullUser?.registration_date || project.owner?.registration_date,
           reputation: fullUser?.reputation || project.owner?.reputation,
+          employer_reputation: fullUser?.employer_reputation || project.owner?.employer_reputation,
+          reviews: fullUser?.employer_reputation?.entire_history?.reviews || project.owner?.employer_reputation?.entire_history?.reviews || 0,
           role: fullUser?.role || fullUser?.chosen_role,
           hourly_rate: fullUser?.hourly_rate,
           company: fullUser?.company
