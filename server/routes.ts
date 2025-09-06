@@ -1,7 +1,7 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { loginSchema, changePasswordSchema, insertProjectSchema, type User } from "@shared/schema";
+import { loginSchema, changePasswordSchema, insertProjectSchema, insertMyLeadSchema, type User } from "@shared/schema";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
@@ -241,6 +241,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error getting FL clients:", error);
       res.status(500).json({ error: "Failed to get FL clients" });
+    }
+  });
+
+  // My Leads CRUD endpoints
+  app.post("/api/my-leads", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const leadData = insertMyLeadSchema.parse(req.body);
+      
+      const newLead = await storage.createMyLead(leadData, userId);
+      res.json(newLead);
+    } catch (error) {
+      console.error("Error creating lead:", error);
+      res.status(500).json({ error: "Failed to create lead" });
+    }
+  });
+
+  app.get("/api/my-leads", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const leads = await storage.getMyLeads(req.user!.id);
+      res.json(leads);
+    } catch (error) {
+      console.error("Error getting leads:", error);
+      res.status(500).json({ error: "Failed to get leads" });
+    }
+  });
+
+  app.get("/api/my-leads/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user!.id;
+      
+      const lead = await storage.getMyLead(id, userId);
+      if (!lead) {
+        return res.status(404).json({ error: "Lead not found" });
+      }
+      
+      res.json(lead);
+    } catch (error) {
+      console.error("Error getting lead:", error);
+      res.status(500).json({ error: "Failed to get lead" });
+    }
+  });
+
+  app.patch("/api/my-leads/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user!.id;
+      const updates = req.body;
+      
+      const updatedLead = await storage.updateMyLead(id, updates, userId);
+      if (!updatedLead) {
+        return res.status(404).json({ error: "Lead not found" });
+      }
+      
+      res.json(updatedLead);
+    } catch (error) {
+      console.error("Error updating lead:", error);
+      res.status(500).json({ error: "Failed to update lead" });
+    }
+  });
+
+  app.delete("/api/my-leads/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user!.id;
+      
+      await storage.deleteMyLead(id, userId);
+      res.json({ message: "Lead deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting lead:", error);
+      res.status(500).json({ error: "Failed to delete lead" });
     }
   });
 
