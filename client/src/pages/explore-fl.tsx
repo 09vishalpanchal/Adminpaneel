@@ -320,7 +320,23 @@ export default function ExploreFlPage() {
 
   const formatRegistrationDate = (timestamp: number) => {
     if (!timestamp) return "Not available";
-    return new Date(timestamp * 1000).toLocaleDateString();
+    
+    const registrationDate = new Date(timestamp * 1000);
+    const now = new Date();
+    const diffTime = now.getTime() - registrationDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return "today";
+    if (diffDays === 1) return "yesterday";
+    if (diffDays < 30) return `${diffDays} days ago`;
+    
+    const diffMonths = Math.floor(diffDays / 30);
+    const remainingDays = diffDays % 30;
+    
+    if (diffMonths === 1 && remainingDays === 0) return "1 month ago";
+    if (diffMonths === 1) return `1 month ${remainingDays} days ago`;
+    if (remainingDays === 0) return `${diffMonths} months ago`;
+    return `${diffMonths} months ${remainingDays} days ago`;
   };
 
   const formatTimeAgo = (timestamp: number) => {
