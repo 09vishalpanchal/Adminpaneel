@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Session, type Project, type InsertProject } from "@shared/schema";
+import { type User, type InsertUser, type Session, type Project, type InsertProject, type FlClient } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 
@@ -17,17 +17,22 @@ export interface IStorage {
   deleteProject(id: string, userId: string): Promise<void>;
   createLead(leadData: any, userId: string): Promise<Project>;
   updateProject(id: string, updates: Partial<Project>, userId: string): Promise<Project | null>;
+  saveFlClients(usernames: string[], userId: string): Promise<FlClient[]>;
+  getFlClients(userId: string): Promise<FlClient[]>;
+  deleteFlClients(userId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<string, User>;
   private sessions: Map<string, Session>;
   private projects: Map<string, Project>;
+  private flClients: Map<string, FlClient>;
 
   constructor() {
     this.users = new Map();
     this.sessions = new Map();
     this.projects = new Map();
+    this.flClients = new Map();
     this.initializeDefaultAdmin();
   }
 
@@ -201,6 +206,40 @@ export class MemStorage implements IStorage {
     if (project && project.userId === userId) {
       this.projects.delete(id);
     }
+  }
+
+  async saveFlClients(usernames: string[], userId: string): Promise<FlClient[]> {
+    // Clear existing clients for this user
+    await this.deleteFlClients(userId);
+    
+    const savedClients: FlClient[] = [];
+    for (const username of usernames) {
+      if (username.trim()) { // Only save non-empty usernames
+        const id = randomUUID();
+        const client: FlClient = {
+          id,
+          username: username.trim(),
+          userId,
+          createdAt: new Date(),
+        };
+        this.flClients.set(id, client);
+        savedClients.push(client);
+      }
+    }
+    return savedClients;
+  }
+
+  async getFlClients(userId: string): Promise<FlClient[]> {
+    return Array.from(this.flClients.values()).filter(
+      (client) => client.userId === userId
+    );
+  }
+
+  async deleteFlClients(userId: string): Promise<void> {
+    const clientsToDelete = Array.from(this.flClients.entries()).filter(
+      ([, client]) => client.userId === userId
+    );
+    clientsToDelete.forEach(([id]) => this.flClients.delete(id));
   }
 }
 
