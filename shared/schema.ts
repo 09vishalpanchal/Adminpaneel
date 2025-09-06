@@ -34,6 +34,14 @@ export const projects = pgTable("projects", {
   // Project owner information and additional data
   ownerData: jsonb("owner_data"),
   jobs: jsonb("jobs"), // Skills/technologies
+  // Client contact details for lead management
+  clientName: text("client_name"),
+  clientEmail: text("client_email"),
+  clientPhone: text("client_phone"),
+  facebookUrl: text("facebook_url"),
+  linkedinUrl: text("linkedin_url"),
+  otherUrl: text("other_url"),
+  leadStatus: text("lead_status").default("New"), // New, Reached, Not Reached, Connected, Cancelled, Converted
   userId: varchar("user_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
