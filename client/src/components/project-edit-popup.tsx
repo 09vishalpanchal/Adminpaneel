@@ -55,11 +55,7 @@ export function ProjectEditPopup({ project, isOpen, onClose }: ProjectEditPopupP
 
   const updateProjectMutation = useMutation({
     mutationFn: async (data: EditProjectData) => {
-      return apiRequest(`/api/projects/${project.id}`, {
-        method: "PATCH",
-        body: JSON.stringify(data),
-        headers: { "Content-Type": "application/json" },
-      });
+      return apiRequest(`/api/projects/${project.id}`, "PATCH", data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });

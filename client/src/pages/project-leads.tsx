@@ -7,14 +7,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, MapPin, DollarSign, User, Trash2, ExternalLink } from "lucide-react";
+import { Clock, MapPin, DollarSign, User, Trash2, ExternalLink, Edit } from "lucide-react";
 import { type Project } from "@shared/schema";
 import { useState, useEffect } from "react";
+import { ProjectEditPopup } from "@/components/project-edit-popup";
 
 export default function ProjectLeadsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(new Set());
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
 
   // Fetch saved projects from local database
   const { data: projects = [], isLoading, error } = useQuery<Project[]>({
@@ -305,8 +307,82 @@ export default function ProjectLeadsPage() {
                         </div>
                       )}
 
+                      {/* Lead Status Badge */}
+                      {project.leadStatus && (
+                        <div className="mb-4">
+                          <Badge className={`text-xs font-medium ${
+                            project.leadStatus === "New" ? "bg-blue-100 text-blue-800 border-blue-200" :
+                            project.leadStatus === "Reached" ? "bg-yellow-100 text-yellow-800 border-yellow-200" :
+                            project.leadStatus === "Not Reached" ? "bg-red-100 text-red-800 border-red-200" :
+                            project.leadStatus === "Connected" ? "bg-green-100 text-green-800 border-green-200" :
+                            project.leadStatus === "Cancelled" ? "bg-gray-100 text-gray-800 border-gray-200" :
+                            project.leadStatus === "Converted" ? "bg-purple-100 text-purple-800 border-purple-200" :
+                            "bg-gray-100 text-gray-800 border-gray-200"
+                          }`}>
+                            Status: {project.leadStatus}
+                          </Badge>
+                        </div>
+                      )}
+
+                      {/* Client Contact Information */}
+                      {(project.clientName || project.clientEmail || project.clientPhone || project.facebookUrl || project.linkedinUrl || project.otherUrl) && (
+                        <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-800">
+                          <h4 className="font-medium text-sm mb-2 text-blue-700 dark:text-blue-300">Client Contact Details</h4>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                            {project.clientName && (
+                              <div>
+                                <span className="text-muted-foreground">Name:</span> {project.clientName}
+                              </div>
+                            )}
+                            {project.clientEmail && (
+                              <div>
+                                <span className="text-muted-foreground">Email:</span> {project.clientEmail}
+                              </div>
+                            )}
+                            {project.clientPhone && (
+                              <div>
+                                <span className="text-muted-foreground">Phone:</span> {project.clientPhone}
+                              </div>
+                            )}
+                            {project.facebookUrl && (
+                              <div>
+                                <span className="text-muted-foreground">Facebook:</span> 
+                                <a href={project.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline ml-1">
+                                  Profile
+                                </a>
+                              </div>
+                            )}
+                            {project.linkedinUrl && (
+                              <div>
+                                <span className="text-muted-foreground">LinkedIn:</span> 
+                                <a href={project.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline ml-1">
+                                  Profile
+                                </a>
+                              </div>
+                            )}
+                            {project.otherUrl && (
+                              <div>
+                                <span className="text-muted-foreground">Website:</span> 
+                                <a href={project.otherUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline ml-1">
+                                  Link
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                       {/* Action buttons */}
                       <div className="flex space-x-2 pt-4 border-t">
+                        <Button
+                          size="sm"
+                          onClick={() => setEditingProject(project)}
+                          className="bg-green-600 hover:bg-green-700 text-white"
+                          data-testid={`button-edit-${project.id}`}
+                        >
+                          <Edit className="w-4 h-4 mr-2" />
+                          Edit Lead
+                        </Button>
                         <Button
                           size="sm"
                           onClick={() => window.open(`https://www.freelancer.com/projects/${project.freelancerId}`, '_blank')}
@@ -347,6 +423,15 @@ export default function ProjectLeadsPage() {
               <a href="/explore-fl">Explore Projects</a>
             </Button>
           </div>
+        )}
+
+        {/* Edit Popup */}
+        {editingProject && (
+          <ProjectEditPopup
+            project={editingProject}
+            isOpen={!!editingProject}
+            onClose={() => setEditingProject(null)}
+          />
         )}
       </div>
     </AdminLayout>
