@@ -103,6 +103,15 @@ interface FreelancerUser {
       };
     };
   };
+  employer_reputation?: {
+    entire_site?: {
+      overall?: {
+        score?: number;
+        count?: number;
+      };
+    };
+    reviews?: number;
+  };
 }
 
 interface FreelancerApiResponse {
@@ -535,7 +544,7 @@ export default function ExploreFlPage() {
                                     }
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.reputation?.entire_site?.overall?.count || userToShow?.reputation?.entire_site?.overall?.count || project.owner?.reputation?.entire_site?.overall?.count || 0} reviews
+                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.employer_reputation?.reviews || userToShow?.employer_reputation?.reviews || project.owner?.employer_reputation?.reviews || 0} reviews
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(fullUser?.registration_date || userToShow?.registration_date || project.owner?.registration_date || 0)}
