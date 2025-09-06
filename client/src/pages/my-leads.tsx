@@ -142,80 +142,128 @@ export default function MyLeads() {
         </Dialog>
         </div>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-              <Input
-                data-testid="input-search"
-                placeholder="Search leads..."
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  resetFilters();
-                }}
-                className="pl-10"
-              />
+      {/* Advanced Filters */}
+      <Card className="border-0 shadow-lg">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+            <Search className="h-5 w-5 text-blue-600" />
+            Advanced Filters
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Primary Search */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              data-testid="input-search"
+              placeholder="Search by name, company, email, phone..."
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                resetFilters();
+              }}
+              className="pl-10 h-11 text-base"
+            />
+          </div>
+
+          {/* Status and Source Filters */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Status</label>
+              <Select value={statusFilter} onValueChange={(value) => {
+                setStatusFilter(value);
+                resetFilters();
+              }}>
+                <SelectTrigger data-testid="select-status-filter" className="h-11">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {LEAD_STATUSES.map(status => (
+                    <SelectItem key={status} value={status}>{status}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <Select value={statusFilter} onValueChange={(value) => {
-              setStatusFilter(value);
-              resetFilters();
-            }}>
-              <SelectTrigger data-testid="select-status-filter">
-                <SelectValue placeholder="Filter by status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                {LEAD_STATUSES.map(status => (
-                  <SelectItem key={status} value={status}>{status}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={sourceFilter} onValueChange={(value) => {
-              setSourceFilter(value);
-              resetFilters();
-            }}>
-              <SelectTrigger data-testid="select-source-filter">
-                <SelectValue placeholder="Filter by source" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Sources</SelectItem>
-                {LEAD_SOURCES.map(source => (
-                  <SelectItem key={source} value={source}>{source}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Source</label>
+              <Select value={sourceFilter} onValueChange={(value) => {
+                setSourceFilter(value);
+                resetFilters();
+              }}>
+                <SelectTrigger data-testid="select-source-filter" className="h-11">
+                  <SelectValue placeholder="All Sources" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Sources</SelectItem>
+                  {LEAD_SOURCES.map(source => (
+                    <SelectItem key={source} value={source}>{source}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-end">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSearchTerm("");
+                  setStatusFilter("all");
+                  setSourceFilter("all");
+                  setSocialMediaFilter("");
+                  setAdditionalInfoFilter("");
+                  setCurrentPage(1);
+                }}
+                data-testid="button-clear-filters"
+                className="h-11 w-full"
+              >
+                Clear Filters
+              </Button>
+            </div>
           </div>
           
-          {/* Additional Filters Row */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Input
-                data-testid="input-social-media-filter"
-                placeholder="Filter by social media..."
-                value={socialMediaFilter}
-                onChange={(e) => {
-                  setSocialMediaFilter(e.target.value);
-                  resetFilters();
-                }}
-              />
+          {/* Advanced Search Fields */}
+          <div className="border-t pt-4">
+            <h4 className="text-sm font-medium text-gray-700 mb-3">Advanced Search</h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <label className="text-sm text-gray-600">Social Media</label>
+                <Input
+                  data-testid="input-social-media-filter"
+                  placeholder="Search in social media links..."
+                  value={socialMediaFilter}
+                  onChange={(e) => {
+                    setSocialMediaFilter(e.target.value);
+                    resetFilters();
+                  }}
+                  className="h-10"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm text-gray-600">Additional Information</label>
+                <Input
+                  data-testid="input-additional-info-filter"
+                  placeholder="Search in additional notes..."
+                  value={additionalInfoFilter}
+                  onChange={(e) => {
+                    setAdditionalInfoFilter(e.target.value);
+                    resetFilters();
+                  }}
+                  className="h-10"
+                />
+              </div>
             </div>
-            <div>
-              <Input
-                data-testid="input-additional-info-filter"
-                placeholder="Filter by additional info..."
-                value={additionalInfoFilter}
-                onChange={(e) => {
-                  setAdditionalInfoFilter(e.target.value);
-                  resetFilters();
-                }}
-              />
-            </div>
-            <div className="text-sm text-gray-500 flex items-center">
-              {total} lead{total !== 1 ? 's' : ''} found • Page {currentPage} of {totalPages}
-            </div>
+          </div>
+
+          {/* Results Summary */}
+          <div className="flex items-center justify-between text-sm text-gray-600 bg-gray-50 px-4 py-2 rounded-lg">
+            <span>
+              Showing <strong>{leads.length}</strong> of <strong>{total}</strong> leads
+            </span>
+            <span>
+              Page <strong>{currentPage}</strong> of <strong>{totalPages}</strong>
+            </span>
           </div>
         </CardContent>
       </Card>
