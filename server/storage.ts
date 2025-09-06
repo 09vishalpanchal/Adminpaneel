@@ -257,11 +257,18 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const now = new Date();
     const lead: MyLead = { 
-      ...leadData, 
       id, 
       userId,
       createdAt: now,
       updatedAt: now,
+      name: leadData.name || null,
+      email: leadData.email || null,
+      phone: leadData.phone || null,
+      socialMediaUrls: leadData.socialMediaUrls || [],
+      leadSource: leadData.leadSource || 'Manual',
+      status: leadData.status || 'New',
+      note: leadData.note || null,
+      additionalInfo: leadData.additionalInfo || [],
     };
     this.myLeads.set(id, lead);
     return lead;

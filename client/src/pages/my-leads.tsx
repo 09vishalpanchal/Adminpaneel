@@ -43,8 +43,11 @@ export default function MyLeads() {
 
   // Delete lead mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/my-leads/${id}`, {
+    mutationFn: (id: string) => fetch(`/api/my-leads/${id}`, {
       method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+      },
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/my-leads'] });
@@ -383,10 +386,13 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
         additionalInfo: data.additionalInfo.filter((info: AdditionalInfo) => info.label.trim() || info.value.trim()),
       };
       
-      return apiRequest(endpoint, {
+      return fetch(endpoint, {
         method,
         body: JSON.stringify(cleanData),
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+        },
       });
     },
     onSuccess: () => {
