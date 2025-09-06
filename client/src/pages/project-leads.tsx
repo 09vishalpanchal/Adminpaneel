@@ -282,6 +282,18 @@ export default function ProjectLeadsPage() {
                                     <span className="text-gray-900 dark:text-white font-mono text-xs">{project.ownerId}</span>
                                   </div>
                                 )}
+                                {(project.ownerData as any)?.display_name && (
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600 dark:text-gray-400">Public Name:</span>
+                                    <span className="text-gray-900 dark:text-white">{(project.ownerData as any).display_name}</span>
+                                  </div>
+                                )}
+                                {(project.ownerData as any)?.username && (
+                                  <div className="flex justify-between">
+                                    <span className="text-gray-600 dark:text-gray-400">Username:</span>
+                                    <span className="text-gray-900 dark:text-white">@{(project.ownerData as any).username}</span>
+                                  </div>
+                                )}
                                 {(project.ownerData as any)?.location?.country && (
                                   <div className="flex justify-between">
                                     <span className="text-gray-600 dark:text-gray-400">Location:</span>
