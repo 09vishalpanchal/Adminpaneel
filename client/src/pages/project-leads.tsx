@@ -122,6 +122,7 @@ export default function ProjectLeadsPage() {
                 <option value="Connected">Connected</option>
                 <option value="Cancelled">Cancelled</option>
                 <option value="Converted">Converted</option>
+                <option value="Callback">Callback</option>
               </select>
             </div>
             <div>
@@ -188,6 +189,7 @@ export default function ProjectLeadsPage() {
                             project.leadStatus === "Connected" ? "bg-green-100 text-green-800 border-green-200" :
                             project.leadStatus === "Cancelled" ? "bg-gray-100 text-gray-800 border-gray-200" :
                             project.leadStatus === "Converted" ? "bg-purple-100 text-purple-800 border-purple-200" :
+                            project.leadStatus === "Callback" ? "bg-orange-100 text-orange-800 border-orange-200" :
                             "bg-gray-100 text-gray-800 border-gray-200"
                           }`}>
                             Status: {project.leadStatus}

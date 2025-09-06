@@ -25,6 +25,7 @@ const editProjectSchema = z.object({
   otherUrl: z.string().url("Invalid URL format").optional().or(z.literal("")),
   leadStatus: z.string(),
   leadSource: z.string().optional(),
+  note: z.string().optional(),
 });
 
 type EditProjectData = z.infer<typeof editProjectSchema>;
@@ -53,6 +54,7 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
       otherUrl: project?.otherUrl || "",
       leadStatus: project?.leadStatus || "New",
       leadSource: project?.leadSource || (mode === 'create' ? "Manual" : ""),
+      note: project?.note || "",
     },
   });
 
@@ -94,6 +96,7 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
     { value: "Connected", label: "Connected" },
     { value: "Cancelled", label: "Cancelled" },
     { value: "Converted", label: "Converted" },
+    { value: "Callback", label: "Callback" },
   ];
 
   const leadSourceOptions = [
@@ -113,6 +116,7 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
       case "Connected": return "bg-green-100 text-green-800 border-green-200";
       case "Cancelled": return "bg-gray-100 text-gray-800 border-gray-200";
       case "Converted": return "bg-purple-100 text-purple-800 border-purple-200";
+      case "Callback": return "bg-orange-100 text-orange-800 border-orange-200";
       default: return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
@@ -127,22 +131,23 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
       
       {/* Popup */}
       <div className="fixed right-0 top-0 h-full w-1/2 bg-white dark:bg-gray-900 shadow-2xl z-50 overflow-y-auto">
+        {/* Sticky Header */}
+        <div className="sticky top-0 bg-white dark:bg-gray-900 border-b p-6 flex items-center justify-between z-10">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+            {mode === 'create' ? 'Add New Lead' : 'Edit Project Lead'}
+          </h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600"
+            data-testid="button-close-edit"
+          >
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+        
         <div className="p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-              {mode === 'create' ? 'Add New Lead' : 'Edit Project Lead'}
-            </h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
-              data-testid="button-close-edit"
-            >
-              <X className="w-5 h-5" />
-            </Button>
-          </div>
 
           {/* Current Status Badge */}
           {mode === 'edit' && project && (
@@ -368,6 +373,26 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
                           ))}
                         </SelectContent>
                       </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="note"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Notes</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          {...field} 
+                          rows={4}
+                          className="resize-none"
+                          placeholder="Add notes about this lead..."
+                          data-testid="input-note"
+                        />
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}

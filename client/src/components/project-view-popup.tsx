@@ -110,6 +110,7 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
                 project.leadStatus === "Connected" ? "bg-green-100 text-green-800 border-green-200" :
                 project.leadStatus === "Cancelled" ? "bg-gray-100 text-gray-800 border-gray-200" :
                 project.leadStatus === "Converted" ? "bg-purple-100 text-purple-800 border-purple-200" :
+                project.leadStatus === "Callback" ? "bg-orange-100 text-orange-800 border-orange-200" :
                 "bg-gray-100 text-gray-800 border-gray-200"
               }`}>
                 Status: {project.leadStatus}
@@ -126,6 +127,19 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
               </Badge>
             )}
           </div>
+
+          {/* Notes */}
+          {project.note && (
+            <div className="p-4 bg-yellow-50 dark:bg-yellow-950/30 rounded-lg border border-yellow-200 dark:border-yellow-800">
+              <h4 className="font-semibold text-lg mb-3 text-yellow-700 dark:text-yellow-300 flex items-center gap-2">
+                <Globe className="w-5 h-5" />
+                Notes
+              </h4>
+              <div className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                {project.note}
+              </div>
+            </div>
+          )}
 
           {/* Client Contact Information */}
           {(project.clientName || project.clientEmail || project.clientPhone || project.facebookUrl || project.linkedinUrl || project.otherUrl) && (

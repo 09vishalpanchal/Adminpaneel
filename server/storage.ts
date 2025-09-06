@@ -139,6 +139,7 @@ export class MemStorage implements IStorage {
       otherUrl: (project as any).otherUrl || null,
       leadStatus: (project as any).leadStatus || "New",
       leadSource: (project as any).leadSource || null,
+      note: (project as any).note || null,
       userId,
       createdAt: new Date(),
     };
@@ -184,6 +185,7 @@ export class MemStorage implements IStorage {
       otherUrl: leadData.otherUrl || null,
       leadStatus: leadData.leadStatus || "New",
       leadSource: leadData.leadSource || "Manual",
+      note: leadData.note || null,
       userId,
       createdAt: new Date(),
     };
