@@ -8,6 +8,7 @@ import LoginPage from "@/pages/login";
 import DashboardPage from "@/pages/dashboard";
 import ExploreFlPage from "@/pages/explore-fl";
 import ProjectLeadsPage from "@/pages/project-leads";
+import MyLeadsPage from "@/pages/my-leads";
 import SettingsPage from "@/pages/settings";
 import FlClientsPage from "@/pages/fl-clients";
 import NotFound from "@/pages/not-found";
@@ -51,6 +52,11 @@ function Router() {
       <Route path="/project-leads">
         <ProtectedRoute>
           <ProjectLeadsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/my-leads">
+        <ProtectedRoute>
+          <MyLeadsPage />
         </ProtectedRoute>
       </Route>
       <Route path="/settings">
