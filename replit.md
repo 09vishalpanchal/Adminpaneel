@@ -1,6 +1,8 @@
 # Overview
 
-This is a full-stack web application built with React frontend and Express.js backend, featuring user authentication and an admin dashboard. The application implements a session-based authentication system with JWT tokens and provides a modern UI using shadcn/ui components. It's designed as a starter template for building admin interfaces with role-based access control.
+This is a comprehensive freelancer project management and lead tracking application. Users can explore projects from Freelancer API, save them as leads with client contact information, and manage outreach efforts for social media client acquisition. The app features project exploration with infinite scroll and a sophisticated lead management system with contact tracking and status monitoring.
+
+Built with React frontend and Express.js backend, featuring user authentication and an admin dashboard. The application implements a session-based authentication system with JWT tokens and provides a modern UI using shadcn/ui components.
 
 # User Preferences
 
@@ -26,7 +28,17 @@ Preferred communication style: Simple, everyday language.
 ## Database Schema
 - **Users Table**: Stores user credentials (id, username, hashed password, timestamps)
 - **Sessions Table**: Manages active user sessions with token storage and expiration tracking
+- **Projects Table**: Stores saved project leads with comprehensive client contact information, lead status tracking, and lead source management
 - **Database Migrations**: Drizzle Kit for schema management and migrations
+
+## Lead Management System
+- **Project Exploration**: Integration with Freelancer API for discovering potential projects with infinite scroll
+- **Lead Capture**: Ability to save projects as leads with automatic "Freelance" source tagging
+- **Contact Management**: Comprehensive client contact fields (name, email, phone, Facebook, LinkedIn, other URLs)
+- **Status Tracking**: 6-status lead pipeline (New, Reached, Not Reached, Connected, Cancelled, Converted)
+- **Source Tracking**: Lead source categorization (Manual, Freelance, Referral, Website, Social Media, Other)
+- **Dual-Mode Interface**: Simplified list view with detailed side popup for comprehensive lead data
+- **Advanced Filtering**: Filter leads by status and source on the main leads page
 
 ## Authentication Flow
 - **Login Process**: Username/password validation against database with JWT token generation
