@@ -354,14 +354,305 @@ export default function MyLeads() {
   );
 }
 
-// Lead Form Component (placeholder - will be implemented next)
+// Lead Form Component
 function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void }) {
+  const [formData, setFormData] = useState({
+    name: lead?.name || '',
+    email: lead?.email || '',
+    phone: lead?.phone || '',
+    leadSource: lead?.leadSource || 'Manual',
+    status: lead?.status || 'New',
+    note: lead?.note || '',
+    socialMediaUrls: (lead?.socialMediaUrls as SocialMediaUrl[]) || [{ name: '', url: '' }],
+    additionalInfo: (lead?.additionalInfo as AdditionalInfo[]) || [{ label: '', value: '' }],
+  });
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  // Create/Update mutation
+  const saveMutation = useMutation({
+    mutationFn: (data: any) => {
+      const endpoint = lead ? `/api/my-leads/${lead.id}` : '/api/my-leads';
+      const method = lead ? 'PATCH' : 'POST';
+      
+      // Filter out empty social media URLs and additional info
+      const cleanData = {
+        ...data,
+        socialMediaUrls: data.socialMediaUrls.filter((sm: SocialMediaUrl) => sm.name.trim() || sm.url.trim()),
+        additionalInfo: data.additionalInfo.filter((info: AdditionalInfo) => info.label.trim() || info.value.trim()),
+      };
+      
+      return apiRequest(endpoint, {
+        method,
+        body: JSON.stringify(cleanData),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+    onSuccess: () => {
+      toast({ title: lead ? "Lead updated successfully" : "Lead created successfully" });
+      onSuccess();
+    },
+    onError: () => {
+      toast({ title: "Failed to save lead", variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveMutation.mutate(formData);
+  };
+
+  const addSocialMediaUrl = () => {
+    setFormData(prev => ({
+      ...prev,
+      socialMediaUrls: [...prev.socialMediaUrls, { name: '', url: '' }]
+    }));
+  };
+
+  const removeSocialMediaUrl = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      socialMediaUrls: prev.socialMediaUrls.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateSocialMediaUrl = (index: number, field: 'name' | 'url', value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      socialMediaUrls: prev.socialMediaUrls.map((sm, i) => 
+        i === index ? { ...sm, [field]: value } : sm
+      )
+    }));
+  };
+
+  const addAdditionalInfo = () => {
+    setFormData(prev => ({
+      ...prev,
+      additionalInfo: [...prev.additionalInfo, { label: '', value: '' }]
+    }));
+  };
+
+  const removeAdditionalInfo = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      additionalInfo: prev.additionalInfo.filter((_, i) => i !== index)
+    }));
+  };
+
+  const updateAdditionalInfo = (index: number, field: 'label' | 'value', value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      additionalInfo: prev.additionalInfo.map((info, i) => 
+        i === index ? { ...info, [field]: value } : info
+      )
+    }));
+  };
+
   return (
-    <div className="p-4">
-      <div className="text-center text-gray-500">
-        Lead form will be implemented in the next step
+    <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Contact Details */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Contact Details</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Name</label>
+            <Input
+              data-testid="input-lead-name"
+              value={formData.name}
+              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              placeholder="Contact name"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Email</label>
+            <Input
+              data-testid="input-lead-email"
+              type="email"
+              value={formData.email}
+              onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+              placeholder="contact@example.com"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Phone</label>
+            <Input
+              data-testid="input-lead-phone"
+              value={formData.phone}
+              onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+              placeholder="+1 (555) 123-4567"
+            />
+          </div>
+        </div>
       </div>
-      <Button onClick={onSuccess} className="mt-4">Close</Button>
-    </div>
+
+      {/* Social Media URLs */}
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold">Social Media URLs</h3>
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            onClick={addSocialMediaUrl}
+            data-testid="button-add-social-media"
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            Add New
+          </Button>
+        </div>
+        <div className="space-y-3">
+          {formData.socialMediaUrls.map((social, index) => (
+            <div key={index} className="flex gap-2 items-end">
+              <div className="flex-1">
+                <label className="block text-sm font-medium mb-1">Platform Name</label>
+                <Input
+                  data-testid={`input-social-name-${index}`}
+                  value={social.name}
+                  onChange={(e) => updateSocialMediaUrl(index, 'name', e.target.value)}
+                  placeholder="Facebook, LinkedIn, Twitter..."
+                />
+              </div>
+              <div className="flex-2">
+                <label className="block text-sm font-medium mb-1">URL</label>
+                <Input
+                  data-testid={`input-social-url-${index}`}
+                  value={social.url}
+                  onChange={(e) => updateSocialMediaUrl(index, 'url', e.target.value)}
+                  placeholder="https://..."
+                />
+              </div>
+              {formData.socialMediaUrls.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => removeSocialMediaUrl(index)}
+                  data-testid={`button-remove-social-${index}`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Lead Management */}
+      <div>
+        <h3 className="text-lg font-semibold mb-4">Lead Management</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Lead Source</label>
+            <Select 
+              value={formData.leadSource} 
+              onValueChange={(value) => setFormData(prev => ({ ...prev, leadSource: value }))}
+            >
+              <SelectTrigger data-testid="select-lead-source">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LEAD_SOURCES.map(source => (
+                  <SelectItem key={source} value={source}>{source}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Status</label>
+            <Select 
+              value={formData.status} 
+              onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
+            >
+              <SelectTrigger data-testid="select-lead-status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LEAD_STATUSES.map(status => (
+                  <SelectItem key={status} value={status}>{status}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div className="mt-4">
+          <label className="block text-sm font-medium mb-1">Note</label>
+          <textarea
+            data-testid="textarea-lead-note"
+            className="w-full p-2 border border-gray-300 rounded-md resize-none"
+            rows={3}
+            value={formData.note}
+            onChange={(e) => setFormData(prev => ({ ...prev, note: e.target.value }))}
+            placeholder="Add notes about this lead..."
+          />
+        </div>
+      </div>
+
+      {/* Additional Information */}
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold">Additional Information</h3>
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            onClick={addAdditionalInfo}
+            data-testid="button-add-additional-info"
+          >
+            <Plus className="w-4 h-4 mr-1" />
+            Add New
+          </Button>
+        </div>
+        <div className="space-y-3">
+          {formData.additionalInfo.map((info, index) => (
+            <div key={index} className="flex gap-2 items-end">
+              <div className="flex-1">
+                <label className="block text-sm font-medium mb-1">Label</label>
+                <Input
+                  data-testid={`input-info-label-${index}`}
+                  value={info.label}
+                  onChange={(e) => updateAdditionalInfo(index, 'label', e.target.value)}
+                  placeholder="Company, Industry, Budget..."
+                />
+              </div>
+              <div className="flex-1">
+                <label className="block text-sm font-medium mb-1">Value</label>
+                <Input
+                  data-testid={`input-info-value-${index}`}
+                  value={info.value}
+                  onChange={(e) => updateAdditionalInfo(index, 'value', e.target.value)}
+                  placeholder="Information value..."
+                />
+              </div>
+              {formData.additionalInfo.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => removeAdditionalInfo(index)}
+                  data-testid={`button-remove-info-${index}`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Form Actions */}
+      <div className="flex justify-end space-x-2 pt-4 border-t">
+        <Button type="button" variant="outline" onClick={onSuccess}>
+          Cancel
+        </Button>
+        <Button 
+          type="submit" 
+          disabled={saveMutation.isPending}
+          data-testid="button-save-lead"
+        >
+          {saveMutation.isPending ? 'Saving...' : (lead ? 'Update Lead' : 'Create Lead')}
+        </Button>
+      </div>
+    </form>
   );
 }
