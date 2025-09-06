@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, Save, User, Mail, Phone, Globe, Facebook, Linkedin } from "lucide-react";
+import { X, Save, User, Mail, Phone, Globe, Facebook, Linkedin, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,6 +94,15 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
     { value: "Connected", label: "Connected" },
     { value: "Cancelled", label: "Cancelled" },
     { value: "Converted", label: "Converted" },
+  ];
+
+  const leadSourceOptions = [
+    { value: "Manual", label: "Manual" },
+    { value: "Freelance", label: "Freelance" },
+    { value: "Referral", label: "Referral" },
+    { value: "Website", label: "Website" },
+    { value: "Social Media", label: "Social Media" },
+    { value: "Other", label: "Other" },
   ];
 
   const getStatusColor = (status: string) => {
@@ -303,11 +312,39 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
                 />
               </div>
 
-              {/* Lead Status */}
+              {/* Lead Management */}
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 dark:text-white border-b pb-2">
-                  Lead Status
+                  Lead Management
                 </h3>
+                
+                <FormField
+                  control={form.control}
+                  name="leadSource"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="flex items-center gap-2">
+                        <Tag className="w-4 h-4" />
+                        Lead Source
+                      </FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger data-testid="select-lead-source">
+                            <SelectValue placeholder="Select source" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {leadSourceOptions.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 
                 <FormField
                   control={form.control}

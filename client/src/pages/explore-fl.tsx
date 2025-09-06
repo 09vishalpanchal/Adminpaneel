@@ -264,7 +264,9 @@ export default function ExploreFlPage() {
           hourly_rate: fullUser?.hourly_rate
         },
         // Save jobs/skills data
-        jobs: project.jobs || []
+        jobs: project.jobs || [],
+        // Set lead source to Freelance for API projects
+        leadSource: "Freelance"
       };
 
       const response = await apiRequest("POST", "/api/projects", projectData);

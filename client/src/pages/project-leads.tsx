@@ -316,9 +316,9 @@ export default function ProjectLeadsPage() {
                         </div>
                       )}
 
-                      {/* Lead Status Badge */}
-                      {project.leadStatus && (
-                        <div className="mb-4">
+                      {/* Lead Status and Source Badges */}
+                      <div className="mb-4 flex gap-2">
+                        {project.leadStatus && (
                           <Badge className={`text-xs font-medium ${
                             project.leadStatus === "New" ? "bg-blue-100 text-blue-800 border-blue-200" :
                             project.leadStatus === "Reached" ? "bg-yellow-100 text-yellow-800 border-yellow-200" :
@@ -330,8 +330,18 @@ export default function ProjectLeadsPage() {
                           }`}>
                             Status: {project.leadStatus}
                           </Badge>
-                        </div>
-                      )}
+                        )}
+                        {project.leadSource && (
+                          <Badge className={`text-xs font-medium ${
+                            project.leadSource === "Freelance" ? "bg-orange-100 text-orange-800 border-orange-200" :
+                            project.leadSource === "Manual" ? "bg-teal-100 text-teal-800 border-teal-200" :
+                            project.leadSource === "Referral" ? "bg-pink-100 text-pink-800 border-pink-200" :
+                            "bg-gray-100 text-gray-800 border-gray-200"
+                          }`}>
+                            Source: {project.leadSource}
+                          </Badge>
+                        )}
+                      </div>
 
                       {/* Client Contact Information */}
                       {(project.clientName || project.clientEmail || project.clientPhone || project.facebookUrl || project.linkedinUrl || project.otherUrl) && (
