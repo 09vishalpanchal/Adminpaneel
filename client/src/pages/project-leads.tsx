@@ -20,6 +20,7 @@ export default function ProjectLeadsPage() {
   const [viewingProject, setViewingProject] = useState<Project | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [sourceFilter, setSourceFilter] = useState<string>("");
+  const [searchFilter, setSearchFilter] = useState<string>("");
 
   // Fetch saved projects from local database
   const { data: allProjects = [], isLoading, error } = useQuery<Project[]>({
@@ -27,11 +28,24 @@ export default function ProjectLeadsPage() {
     retry: 1,
   });
 
-  // Filter projects based on status and source
+  // Filter projects based on status, source, and search
   const projects = allProjects.filter((project: Project) => {
     const statusMatch = !statusFilter || project.leadStatus === statusFilter;
     const sourceMatch = !sourceFilter || project.leadSource === sourceFilter;
-    return statusMatch && sourceMatch;
+    
+    // Search filter - search across multiple fields
+    const searchMatch = !searchFilter || (
+      project.clientName?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      project.clientEmail?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      project.clientPhone?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      (project.ownerData as any)?.username?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      (project.ownerData as any)?.display_name?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      project.facebookUrl?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      project.linkedinUrl?.toLowerCase().includes(searchFilter.toLowerCase()) ||
+      project.otherUrl?.toLowerCase().includes(searchFilter.toLowerCase())
+    );
+    
+    return statusMatch && sourceMatch && searchMatch;
   });
 
   // Delete project mutation
@@ -106,7 +120,18 @@ export default function ProjectLeadsPage() {
             <Filter className="w-4 h-4 text-gray-500" />
             <span className="text-sm font-medium">Filters:</span>
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-4 flex-wrap">
+            <div>
+              <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Search</label>
+              <input
+                type="text"
+                placeholder="Search by name, email, phone, username..."
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 w-64"
+                data-testid="filter-search"
+              />
+            </div>
             <div>
               <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Status</label>
               <select
@@ -173,7 +198,7 @@ export default function ProjectLeadsPage() {
                           <h4 className="text-sm font-semibold text-blue-600 dark:text-blue-400 mb-2 flex items-center">
                             <User className="w-3 h-3 mr-1" /> Client Contact
                           </h4>
-                          <div className="bg-blue-50 dark:bg-blue-950/20 p-2 rounded border border-blue-200 dark:border-blue-800 text-xs space-y-1">
+                          <div className="bg-blue-50 dark:bg-blue-950/20 p-2 rounded border border-blue-200 dark:border-blue-800 text-sm space-y-1">
                             {project.clientName && (
                               <div className="flex justify-between">
                                 <span className="text-gray-600 dark:text-gray-400">Name:</span>
@@ -183,31 +208,31 @@ export default function ProjectLeadsPage() {
                             {project.clientEmail && (
                               <div className="flex justify-between">
                                 <span className="text-gray-600 dark:text-gray-400">Email:</span>
-                                <span className="text-blue-600 dark:text-blue-400 truncate ml-2">{project.clientEmail}</span>
+                                <a href={`mailto:${project.clientEmail}`} className="text-blue-600 dark:text-blue-400 hover:underline truncate ml-2">{project.clientEmail}</a>
                               </div>
                             )}
                             {project.clientPhone && (
                               <div className="flex justify-between">
                                 <span className="text-gray-600 dark:text-gray-400">Phone:</span>
-                                <span className="text-gray-900 dark:text-white">{project.clientPhone}</span>
+                                <a href={`tel:${project.clientPhone}`} className="text-blue-600 dark:text-blue-400 hover:underline">{project.clientPhone}</a>
                               </div>
                             )}
                             {project.facebookUrl && (
                               <div className="flex justify-between">
                                 <span className="text-gray-600 dark:text-gray-400">Facebook:</span>
-                                <span className="text-blue-600 dark:text-blue-400">Profile</span>
+                                <a href={project.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>
                               </div>
                             )}
                             {project.linkedinUrl && (
                               <div className="flex justify-between">
                                 <span className="text-gray-600 dark:text-gray-400">LinkedIn:</span>
-                                <span className="text-blue-600 dark:text-blue-400">Profile</span>
+                                <a href={project.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>
                               </div>
                             )}
                             {project.otherUrl && (
                               <div className="flex justify-between">
                                 <span className="text-gray-600 dark:text-gray-400">Website:</span>
-                                <span className="text-blue-600 dark:text-blue-400">Link</span>
+                                <a href={project.otherUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Link</a>
                               </div>
                             )}
                           </div>
@@ -222,18 +247,29 @@ export default function ProjectLeadsPage() {
                             <div className="bg-gray-50 dark:bg-gray-800/50 p-2 rounded border border-gray-200 dark:border-gray-700">
                               {(project.ownerData as any)?.display_name && (
                                 <div className="flex items-center mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
-                                  <div className="w-6 h-6 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center mr-2">
-                                    <User className="w-3 h-3 text-gray-600 dark:text-gray-300" />
+                                  {(project.ownerData as any)?.avatar ? (
+                                    <img 
+                                      src={(project.ownerData as any).avatar} 
+                                      alt="Owner avatar" 
+                                      className="w-8 h-8 rounded-full object-cover mr-2"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                        e.currentTarget.nextElementSibling.style.display = 'flex';
+                                      }}
+                                    />
+                                  ) : null}
+                                  <div className={`w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center mr-2 ${(project.ownerData as any)?.avatar ? 'hidden' : ''}`}>
+                                    <User className="w-4 h-4 text-gray-600 dark:text-gray-300" />
                                   </div>
                                   <div>
                                     <div className="text-sm font-medium text-gray-900 dark:text-white">{(project.ownerData as any).display_name}</div>
                                     {(project.ownerData as any)?.username && (
-                                      <div className="text-xs text-gray-600 dark:text-gray-400">@{(project.ownerData as any).username}</div>
+                                      <div className="text-sm text-gray-600 dark:text-gray-400">@{(project.ownerData as any).username}</div>
                                     )}
                                   </div>
                                 </div>
                               )}
-                              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
                                 {project.freelancerId && (
                                   <div className="flex justify-between">
                                     <span className="text-gray-600 dark:text-gray-400">Project ID:</span>
@@ -317,34 +353,34 @@ export default function ProjectLeadsPage() {
                       </div>
 
                       {/* Action buttons */}
-                      <div className="flex space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                      <div className="flex space-x-1 pt-2 border-t border-gray-200 dark:border-gray-700">
                         <Button
                           size="sm"
                           onClick={() => setViewingProject(project)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white"
+                          className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 text-xs h-7"
                           data-testid={`button-view-${project.id}`}
                         >
-                          <Eye className="w-4 h-4 mr-2" />
+                          <Eye className="w-3 h-3 mr-1" />
                           View
                         </Button>
                         <Button
                           size="sm"
                           onClick={() => setEditingProject(project)}
-                          className="bg-green-600 hover:bg-green-700 text-white"
+                          className="bg-green-600 hover:bg-green-700 text-white px-2 py-1 text-xs h-7"
                           data-testid={`button-edit-${project.id}`}
                         >
-                          <Edit className="w-4 h-4 mr-2" />
+                          <Edit className="w-3 h-3 mr-1" />
                           Edit
                         </Button>
                         <Button
                           size="sm"
                           onClick={() => handleDeleteProject(project)}
                           disabled={deleteProjectMutation.isPending}
-                          className="bg-red-600 hover:bg-red-700 text-white"
+                          className="bg-red-600 hover:bg-red-700 text-white px-2 py-1 text-xs h-7"
                           variant="destructive"
                           data-testid={`button-delete-${project.id}`}
                         >
-                          <Trash2 className="w-4 h-4 mr-2" />
+                          <Trash2 className="w-3 h-3 mr-1" />
                           {deleteProjectMutation.isPending ? "Removing..." : "Remove"}
                         </Button>
                       </div>
