@@ -123,6 +123,14 @@ export class MemStorage implements IStorage {
       urgent: project.urgent || false,
       ownerData: (project as any).ownerData || null,
       jobs: (project as any).jobs || null,
+      // Client contact fields
+      clientName: (project as any).clientName || null,
+      clientEmail: (project as any).clientEmail || null,
+      clientPhone: (project as any).clientPhone || null,
+      facebookUrl: (project as any).facebookUrl || null,
+      linkedinUrl: (project as any).linkedinUrl || null,
+      otherUrl: (project as any).otherUrl || null,
+      leadStatus: (project as any).leadStatus || "New",
       userId,
       createdAt: new Date(),
     };
@@ -140,6 +148,16 @@ export class MemStorage implements IStorage {
     return Array.from(this.projects.values()).some(
       (project) => project.freelancerId === freelancerId && project.userId === userId
     );
+  }
+
+  async updateProject(id: string, updates: Partial<Project>, userId: string): Promise<Project | null> {
+    const project = this.projects.get(id);
+    if (project && project.userId === userId) {
+      const updatedProject = { ...project, ...updates };
+      this.projects.set(id, updatedProject);
+      return updatedProject;
+    }
+    return null;
   }
 
   async deleteProject(id: string, userId: string): Promise<void> {
