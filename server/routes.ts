@@ -218,6 +218,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // FL Clients endpoints
+  app.post("/api/fl-clients", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { usernames } = req.body;
+      if (!Array.isArray(usernames)) {
+        return res.status(400).json({ error: "usernames must be an array" });
+      }
+      
+      const savedClients = await storage.saveFlClients(usernames, req.user!.id);
+      res.json(savedClients);
+    } catch (error) {
+      console.error("Error saving FL clients:", error);
+      res.status(500).json({ error: "Failed to save FL clients" });
+    }
+  });
+
+  app.get("/api/fl-clients", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const clients = await storage.getFlClients(req.user!.id);
+      res.json(clients);
+    } catch (error) {
+      console.error("Error getting FL clients:", error);
+      res.status(500).json({ error: "Failed to get FL clients" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
