@@ -24,6 +24,7 @@ const editProjectSchema = z.object({
   linkedinUrl: z.string().url("Invalid URL format").optional().or(z.literal("")),
   otherUrl: z.string().url("Invalid URL format").optional().or(z.literal("")),
   leadStatus: z.string(),
+  leadSource: z.string().optional(),
 });
 
 type EditProjectData = z.infer<typeof editProjectSchema>;
@@ -51,6 +52,7 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
       linkedinUrl: project?.linkedinUrl || "",
       otherUrl: project?.otherUrl || "",
       leadStatus: project?.leadStatus || "New",
+      leadSource: project?.leadSource || (mode === 'create' ? "Manual" : ""),
     },
   });
 

@@ -42,6 +42,7 @@ export const projects = pgTable("projects", {
   linkedinUrl: text("linkedin_url"),
   otherUrl: text("other_url"),
   leadStatus: text("lead_status").default("New"), // New, Reached, Not Reached, Connected, Cancelled, Converted
+  leadSource: text("lead_source"), // Freelance, Manual, Referral, etc.
   userId: varchar("user_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
