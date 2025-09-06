@@ -94,6 +94,7 @@ interface FreelancerUser {
   };
   role?: string;
   chosen_role?: string;
+  company?: string;
   reputation?: {
     entire_site?: {
       overall?: {
@@ -274,7 +275,8 @@ export default function ExploreFlPage() {
           registration_date: fullUser?.registration_date || project.owner?.registration_date,
           reputation: fullUser?.reputation || project.owner?.reputation,
           role: fullUser?.role || fullUser?.chosen_role,
-          hourly_rate: fullUser?.hourly_rate
+          hourly_rate: fullUser?.hourly_rate,
+          company: fullUser?.company
         },
         // Save jobs/skills data
         jobs: project.jobs || [],
@@ -513,6 +515,11 @@ export default function ExploreFlPage() {
                                   <div>
                                     <span className="text-muted-foreground">Role:</span> {fullUser?.role || fullUser?.chosen_role || "Not specified"}
                                   </div>
+                                  {fullUser?.company && (
+                                    <div>
+                                      <span className="text-muted-foreground">Company:</span> {fullUser.company}
+                                    </div>
+                                  )}
                                   {fullUser?.hourly_rate && (
                                     <div>
                                       <span className="text-muted-foreground">Hourly Rate:</span> ${fullUser.hourly_rate}/hr
