@@ -377,33 +377,35 @@ export default function ExploreFlPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header with limit selector */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">Explore Freelancer Projects</h1>
-            <p className="text-muted-foreground">
-              Discover new project opportunities ({projects.length} projects loaded)
-            </p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-muted-foreground">Per Page:</span>
-            <Select value={limit} onValueChange={setLimit}>
-              <SelectTrigger className="w-24">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="20">20</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectContent>
-            </Select>
+      <div className="-mx-6 -my-6">
+        <div className="px-6 py-6 space-y-6">
+          {/* Header with limit selector */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold">Explore Freelancer Projects</h1>
+              <p className="text-muted-foreground">
+                Discover new project opportunities ({projects.length} projects loaded)
+              </p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-muted-foreground">Per Page:</span>
+              <Select value={limit} onValueChange={setLimit}>
+                <SelectTrigger className="w-24">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
-        {/* Project listings */}
-        <div className="space-y-4">
+        {/* Project listings - full width */}
+        <div className="px-6 space-y-4">
           {isLoading
             ? Array.from({ length: parseInt(limit) }).map((_, index) => (
                 <Card key={index}>
@@ -625,7 +627,7 @@ export default function ExploreFlPage() {
         </div>
 
         {/* Load more trigger element */}
-        <div ref={loadMoreRef} className="flex justify-center py-8">
+        <div ref={loadMoreRef} className="flex justify-center py-8 px-6">
           {isFetchingNextPage && (
             <div className="flex items-center space-x-2">
               <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
@@ -641,7 +643,7 @@ export default function ExploreFlPage() {
         </div>
 
         {projects.length === 0 && !isLoading && (
-          <div className="text-center py-12">
+          <div className="text-center py-12 px-6">
             <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-4">
               <User className="w-12 h-12 text-muted-foreground" />
             </div>
