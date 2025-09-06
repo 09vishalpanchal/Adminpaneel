@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/admin-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, MapPin, DollarSign, User, Bookmark, BookmarkCheck } from "lucide-react";
+import { Clock, MapPin, DollarSign, User, Bookmark, BookmarkCheck, Star } from "lucide-react";
+import type { FlClient } from "@shared/schema";
 
 interface FreelancerProject {
   id: number;
@@ -118,6 +119,18 @@ export default function ExploreFlPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  // Fetch FL clients for client recognition
+  const { data: flClients = [] } = useQuery<FlClient[]>({
+    queryKey: ["/api/fl-clients"],
+  });
+
+  // Check if a username is a known client
+  const isKnownClient = useCallback((username: string) => {
+    return flClients.some(client => 
+      client.username.toLowerCase() === username?.toLowerCase()
+    );
+  }, [flClients]);
 
   // Fetch projects from Freelancer API with infinite scrolling
   const {
@@ -430,6 +443,16 @@ export default function ExploreFlPage() {
                             {project.urgent && (
                               <Badge className="bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs shadow-lg">Urgent</Badge>
                             )}
+                            {(() => {
+                              const fullUser = getFullUserData(project.owner_id);
+                              const username = fullUser?.username || project.owner?.username;
+                              return username && isKnownClient(username) && (
+                                <Badge className="bg-gradient-to-r from-green-500 to-emerald-500 text-white text-xs shadow-lg" data-testid={`badge-previous-client-${project.id}`}>
+                                  <Star className="w-3 h-3 mr-1" />
+                                  Previous Client
+                                </Badge>
+                              );
+                            })()}
                           </div>
 
                           {/* User Information */}
