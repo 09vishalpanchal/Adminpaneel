@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, MapPin, DollarSign, User, Trash2, ExternalLink, Edit } from "lucide-react";
+import { Clock, MapPin, DollarSign, User, Trash2, ExternalLink, Edit, Plus } from "lucide-react";
 import { type Project } from "@shared/schema";
 import { useState, useEffect } from "react";
 import { ProjectEditPopup } from "@/components/project-edit-popup";
@@ -17,6 +17,7 @@ export default function ProjectLeadsPage() {
   const { toast } = useToast();
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(new Set());
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [showAddLead, setShowAddLead] = useState(false);
 
   // Fetch saved projects from local database
   const { data: projects = [], isLoading, error } = useQuery<Project[]>({
@@ -131,6 +132,14 @@ export default function ProjectLeadsPage() {
               Your saved projects ({(projects as Project[]).length} total)
             </p>
           </div>
+          <Button
+            onClick={() => setShowAddLead(true)}
+            className="bg-green-600 hover:bg-green-700 text-white"
+            data-testid="button-add-new-lead"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add New Lead
+          </Button>
         </div>
 
         {/* Project listings */}
@@ -431,6 +440,16 @@ export default function ProjectLeadsPage() {
             project={editingProject}
             isOpen={!!editingProject}
             onClose={() => setEditingProject(null)}
+            mode="edit"
+          />
+        )}
+
+        {/* Add New Lead Popup */}
+        {showAddLead && (
+          <ProjectEditPopup
+            isOpen={showAddLead}
+            onClose={() => setShowAddLead(false)}
+            mode="create"
           />
         )}
       </div>
