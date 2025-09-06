@@ -42,7 +42,7 @@ export default function MyLeads() {
   // Fetch leads with filters and pagination
   const { data: leadsData, isLoading } = useQuery({
     queryKey: ['/api/my-leads', searchTerm, statusFilter, sourceFilter, socialMediaFilter, additionalInfoFilter, currentPage],
-    queryFn: () => {
+    queryFn: async () => {
       const params = new URLSearchParams();
       if (searchTerm) params.append('search', searchTerm);
       if (statusFilter !== 'all') params.append('status', statusFilter);
@@ -52,11 +52,8 @@ export default function MyLeads() {
       params.append('page', currentPage.toString());
       params.append('limit', '30');
       
-      return fetch(`/api/my-leads?${params.toString()}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        },
-      }).then(res => res.json());
+      const response = await apiRequest('GET', `/api/my-leads?${params.toString()}`);
+      return response.json();
     },
     refetchOnWindowFocus: false,
   });
@@ -67,12 +64,7 @@ export default function MyLeads() {
 
   // Delete lead mutation
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => fetch(`/api/my-leads/${id}`, {
-      method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('token')}`,
-      },
-    }),
+    mutationFn: (id: string) => apiRequest('DELETE', `/api/my-leads/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/my-leads'] });
       toast({ title: "Lead deleted successfully" });
@@ -485,14 +477,7 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
         additionalInfo: data.additionalInfo.filter((info: AdditionalInfo) => info.label.trim() || info.value.trim()),
       };
       
-      return fetch(endpoint, {
-        method,
-        body: JSON.stringify(cleanData),
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-        },
-      });
+      return apiRequest(method, endpoint, cleanData);
     },
     onSuccess: () => {
       toast({ title: lead ? "Lead updated successfully" : "Lead created successfully" });
