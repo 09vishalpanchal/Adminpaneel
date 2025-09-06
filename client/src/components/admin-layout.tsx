@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ChangePasswordModal } from "./change-password-modal";
-import { Shield, Home, Users, BarChart3, Settings, FileText, ChevronLeft, User, Key, LogOut, Search, Bookmark } from "lucide-react";
+import { Shield, Home, Users, Settings, FileText, ChevronLeft, User, Key, LogOut, Search, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminLayoutProps {
@@ -32,7 +32,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { icon: Home, label: "Dashboard", href: "/dashboard", active: location === "/dashboard" },
     { icon: Search, label: "Explore FL", href: "/explore-fl", active: location === "/explore-fl" },
     { icon: Bookmark, label: "Project Leads", href: "/project-leads", active: location === "/project-leads" },
-    { icon: BarChart3, label: "Analytics", href: "/analytics", active: location === "/analytics" },
     { icon: Settings, label: "Settings", href: "/settings", active: location === "/settings" },
   ];
 
@@ -102,7 +101,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
               {location === "/dashboard" && "Dashboard"}
               {location === "/explore-fl" && "Explore FL"}
               {location === "/project-leads" && "Project Leads"}
-              {location === "/analytics" && "Analytics"}
               {location === "/settings" && "Settings"}
             </h1>
           </div>
