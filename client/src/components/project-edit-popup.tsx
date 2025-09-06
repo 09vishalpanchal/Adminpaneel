@@ -59,9 +59,9 @@ export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEdit
   const updateProjectMutation = useMutation({
     mutationFn: async (data: EditProjectData) => {
       if (mode === 'create') {
-        return apiRequest('/api/projects/leads', "POST", data);
+        return apiRequest("POST", '/api/projects/leads', data);
       } else {
-        return apiRequest(`/api/projects/${project!.id}`, "PATCH", data);
+        return apiRequest("PATCH", `/api/projects/${project!.id}`, data);
       }
     },
     onSuccess: () => {
