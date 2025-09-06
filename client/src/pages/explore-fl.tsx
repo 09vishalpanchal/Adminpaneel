@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/admin-layout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Clock, MapPin, DollarSign, User, Bookmark, BookmarkCheck, Star } from "lucide-react";
-import type { FlClient } from "@shared/schema";
+import type { FlClient, Project } from "@shared/schema";
 
 interface FreelancerProject {
   id: number;
@@ -148,6 +148,22 @@ export default function ExploreFlPage() {
     queryKey: ["/api/fl-clients"],
   });
 
+  // Fetch saved projects for efficient lookup
+  const { data: savedProjectsData = [] } = useQuery<Project[]>({
+    queryKey: ["/api/projects"],
+  });
+
+  // Create a Set of saved freelancer IDs for fast lookup
+  const savedProjectIds = useMemo(() => {
+    const ids = new Set<number>();
+    savedProjectsData.forEach(project => {
+      if (project.freelancerId) {
+        ids.add(project.freelancerId);
+      }
+    });
+    return ids;
+  }, [savedProjectsData]);
+
   // Check if a username is a known client
   const isKnownClient = useCallback((username: string) => {
     return flClients.some(client => 
@@ -234,28 +250,10 @@ export default function ExploreFlPage() {
   }, [limit, refetch]);
 
 
-  // Check which projects are already saved
+  // Update savedProjects state when savedProjectIds changes
   useEffect(() => {
-    if (projects.length > 0) {
-      Promise.all(
-        projects.map(async (project) => {
-          try {
-            const response = await apiRequest("GET", `/api/projects/check/${project.id}`, undefined);
-            const data = await response.json();
-            return { id: project.id, saved: data.saved };
-          } catch {
-            return { id: project.id, saved: false };
-          }
-        })
-      ).then((results) => {
-        const saved = new Set<number>();
-        results.forEach((result) => {
-          if (result.saved) saved.add(result.id);
-        });
-        setSavedProjects(saved);
-      });
-    }
-  }, [projects]);
+    setSavedProjects(savedProjectIds);
+  }, [savedProjectIds]);
 
   // Save project mutation - includes user data for local storage
   const saveProjectMutation = useMutation({
@@ -312,12 +310,13 @@ export default function ExploreFlPage() {
       return response.json();
     },
     onSuccess: (_, project) => {
-      setSavedProjects(prev => new Set([...Array.from(prev), project.id]));
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/fl-clients"] });
       toast({
         title: "Project saved",
         description: "Project has been saved to your leads",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
     },
     onError: (error: any) => {
       toast({
