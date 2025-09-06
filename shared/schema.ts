@@ -55,6 +55,25 @@ export const flClients = pgTable("fl_clients", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const myLeads = pgTable("my_leads", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  // Contact Details
+  name: text("name"),
+  email: text("email"),
+  phone: text("phone"),
+  // Social Media URLs - array of {name, url} objects
+  socialMediaUrls: jsonb("social_media_urls").default(sql`'[]'::jsonb`),
+  // Lead Management
+  leadSource: text("lead_source").default("Manual"), // Manual, Freelance, Referral, Website, Social Media, Other
+  status: text("status").default("New"), // New, Reached, Not Reached, Connected, Cancelled, Converted, Callback
+  note: text("note"),
+  // Additional Info - array of {label, value} objects
+  additionalInfo: jsonb("additional_info").default(sql`'[]'::jsonb`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -88,6 +107,13 @@ export const insertFlClientSchema = createInsertSchema(flClients).omit({
   createdAt: true,
 });
 
+export const insertMyLeadSchema = createInsertSchema(myLeads).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
@@ -95,5 +121,7 @@ export type Project = typeof projects.$inferSelect;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type FlClient = typeof flClients.$inferSelect;
 export type InsertFlClient = z.infer<typeof insertFlClientSchema>;
+export type MyLead = typeof myLeads.$inferSelect;
+export type InsertMyLead = z.infer<typeof insertMyLeadSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
