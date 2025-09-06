@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { Link } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AdminLayout } from "@/components/admin-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Users, Save, Loader2 } from "lucide-react";
+import { Users, Save, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { FlClient } from "@shared/schema";
@@ -58,33 +58,22 @@ export default function FlClientsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          <Link href="/settings">
-            <Button variant="ghost" size="sm" data-testid="button-back">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Settings
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold" data-testid="text-page-title">FL Clients</h1>
-            <p className="text-muted-foreground" data-testid="text-page-description">
-              Manage your known Freelancer client usernames
-            </p>
-          </div>
+    <AdminLayout>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-semibold mb-2">FL Clients</h2>
+          <p className="text-muted-foreground">
+            Manage your known Freelancer client usernames
+          </p>
         </div>
 
         {/* FL Clients Management Card */}
         <Card className="max-w-2xl" data-testid="card-fl-clients-form">
           <CardHeader>
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Users className="h-6 w-6 text-primary" />
-              </div>
+              <Users className="h-5 w-5 text-muted-foreground" />
               <div>
-                <CardTitle data-testid="text-form-title">Client Usernames</CardTitle>
+                <CardTitle className="text-base" data-testid="text-form-title">Client Usernames</CardTitle>
                 <CardDescription data-testid="text-form-description">
                   Add Freelancer client usernames you've worked with before. One username per line.
                 </CardDescription>
@@ -142,6 +131,6 @@ export default function FlClientsPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </AdminLayout>
   );
 }
