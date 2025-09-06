@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { User, Trash2, Edit, Plus, Eye, Filter } from "lucide-react";
+import { User, Trash2, Edit, Plus, Eye, Filter, Mail, Phone, Globe, AtSign, MapPin, Star, Trophy, Calendar } from "lucide-react";
 import { type Project } from "@shared/schema";
 import { useState } from "react";
 import { ProjectEditPopup } from "@/components/project-edit-popup";
@@ -167,17 +167,93 @@ export default function ProjectLeadsPage() {
                 return (
                   <Card key={project.id} className="hover:shadow-md transition-shadow duration-200">
                     <CardContent className="p-4">
-                      {/* Project Title */}
-                      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3" data-testid={`project-title-${project.id}`}>
-                        {project.title}
-                      </h3>
-                      
-                      {/* Project Description */}
+                      {/* Client Contact Details */}
                       <div className="mb-4">
-                        <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-3" data-testid={`project-description-${project.id}`}>
-                          {formatDescription(project.description || "No description available")}
-                        </p>
+                        <h4 className="text-md font-semibold text-gray-900 dark:text-white mb-2">Client Contact Details</h4>
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          {project.clientName && (
+                            <div className="flex items-center">
+                              <User className="w-4 h-4 mr-2 text-blue-600" />
+                              <span className="text-gray-700 dark:text-gray-300">Name: {project.clientName}</span>
+                            </div>
+                          )}
+                          {project.clientEmail && (
+                            <div className="flex items-center">
+                              <Mail className="w-4 h-4 mr-2 text-green-600" />
+                              <span className="text-gray-700 dark:text-gray-300">Email: {project.clientEmail}</span>
+                            </div>
+                          )}
+                          {project.clientPhone && (
+                            <div className="flex items-center">
+                              <Phone className="w-4 h-4 mr-2 text-purple-600" />
+                              <span className="text-gray-700 dark:text-gray-300">Phone: {project.clientPhone}</span>
+                            </div>
+                          )}
+                          {project.facebookUrl && (
+                            <div className="flex items-center">
+                              <Globe className="w-4 h-4 mr-2 text-blue-500" />
+                              <span className="text-gray-700 dark:text-gray-300">Facebook: Available</span>
+                            </div>
+                          )}
+                          {project.linkedinUrl && (
+                            <div className="flex items-center">
+                              <Globe className="w-4 h-4 mr-2 text-blue-700" />
+                              <span className="text-gray-700 dark:text-gray-300">LinkedIn: Available</span>
+                            </div>
+                          )}
+                          {project.otherUrl && (
+                            <div className="flex items-center">
+                              <Globe className="w-4 h-4 mr-2 text-gray-600" />
+                              <span className="text-gray-700 dark:text-gray-300">Other URL: Available</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
+
+                      {/* Project Owner Details */}
+                      {project.ownerData && (
+                        <div className="mb-4">
+                          <h4 className="text-md font-semibold text-gray-900 dark:text-white mb-2">Project Owner Details</h4>
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            {(project.ownerData as any)?.display_name && (
+                              <div className="flex items-center">
+                                <User className="w-4 h-4 mr-2 text-blue-600" />
+                                <span className="text-gray-700 dark:text-gray-300">Name: {(project.ownerData as any).display_name}</span>
+                              </div>
+                            )}
+                            {(project.ownerData as any)?.username && (
+                              <div className="flex items-center">
+                                <AtSign className="w-4 h-4 mr-2 text-gray-600" />
+                                <span className="text-gray-700 dark:text-gray-300">Username: {(project.ownerData as any).username}</span>
+                              </div>
+                            )}
+                            {(project.ownerData as any)?.location?.country && (
+                              <div className="flex items-center">
+                                <MapPin className="w-4 h-4 mr-2 text-red-600" />
+                                <span className="text-gray-700 dark:text-gray-300">Location: {(project.ownerData as any).location.country}</span>
+                              </div>
+                            )}
+                            {(project.ownerData as any)?.reviews !== undefined && (
+                              <div className="flex items-center">
+                                <Star className="w-4 h-4 mr-2 text-yellow-600" />
+                                <span className="text-gray-700 dark:text-gray-300">Reviews: {(project.ownerData as any).reviews}</span>
+                              </div>
+                            )}
+                            {(project.ownerData as any)?.reputation !== undefined && (
+                              <div className="flex items-center">
+                                <Trophy className="w-4 h-4 mr-2 text-orange-600" />
+                                <span className="text-gray-700 dark:text-gray-300">Reputation: {(project.ownerData as any).reputation}</span>
+                              </div>
+                            )}
+                            {(project.ownerData as any)?.registration_date && (
+                              <div className="flex items-center">
+                                <Calendar className="w-4 h-4 mr-2 text-green-600" />
+                                <span className="text-gray-700 dark:text-gray-300">Member since: {new Date((project.ownerData as any).registration_date * 1000).getFullYear()}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Status and Source Badges */}
                       <div className="mb-4 flex gap-2 flex-wrap">
