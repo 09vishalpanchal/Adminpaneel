@@ -330,13 +330,25 @@ export default function ExploreFlPage() {
     if (diffDays === 1) return "yesterday";
     if (diffDays < 30) return `${diffDays} days ago`;
     
-    const diffMonths = Math.floor(diffDays / 30);
-    const remainingDays = diffDays % 30;
+    const diffYears = Math.floor(diffDays / 365);
+    const remainingAfterYears = diffDays % 365;
+    const diffMonths = Math.floor(remainingAfterYears / 30);
+    const remainingDays = remainingAfterYears % 30;
     
-    if (diffMonths === 1 && remainingDays === 0) return "1 month ago";
-    if (diffMonths === 1) return `1 month ${remainingDays} days ago`;
-    if (remainingDays === 0) return `${diffMonths} months ago`;
-    return `${diffMonths} months ${remainingDays} days ago`;
+    // Handle years
+    if (diffYears > 0) {
+      if (diffMonths === 0) return `${diffYears} year${diffYears > 1 ? 's' : ''} ago`;
+      return `${diffYears} year${diffYears > 1 ? 's' : ''} ${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
+    }
+    
+    // Handle months only
+    const totalMonths = Math.floor(diffDays / 30);
+    const daysAfterMonths = diffDays % 30;
+    
+    if (totalMonths === 1 && daysAfterMonths === 0) return "1 month ago";
+    if (totalMonths === 1) return `1 month ${daysAfterMonths} days ago`;
+    if (daysAfterMonths === 0) return `${totalMonths} months ago`;
+    return `${totalMonths} months ${daysAfterMonths} days ago`;
   };
 
   const formatTimeAgo = (timestamp: number) => {
