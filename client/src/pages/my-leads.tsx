@@ -294,84 +294,120 @@ export default function MyLeads() {
             const additionalInfo = (lead.additionalInfo as AdditionalInfo[]) || [];
             
             return (
-              <Card key={lead.id} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1 min-w-0">
-                      {/* Header Row */}
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center space-x-3">
-                          <h3 className="text-lg font-semibold truncate" data-testid={`text-lead-name-${lead.id}`}>
-                            {lead.name || 'Unnamed Lead'}
-                          </h3>
-                          <Badge className={`${getStatusColor(lead.status || 'New')} text-white`}>
+              <Card key={lead.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-l-blue-500 bg-gradient-to-r from-white to-slate-50/30">
+                <CardContent className="p-6">
+                  <div className="space-y-4">
+                    {/* Header Section */}
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 space-y-2">
+                        <div className="flex items-center gap-3">
+                          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-br from-blue-100 to-blue-200 group-hover:from-blue-200 group-hover:to-blue-300 transition-colors">
+                            <span className="font-semibold text-blue-700 text-sm">
+                              {(lead.name || 'U').charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                          <div>
+                            <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-700 transition-colors" data-testid={`text-lead-name-${lead.id}`}>
+                              {lead.name || 'Unnamed Lead'}
+                            </h3>
+                            <p className="text-sm text-gray-500">Lead #{lead.id.slice(-8)}</p>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge className={`${getStatusColor(lead.status || 'New')} text-white shadow-sm px-3 py-1`}>
                             {lead.status || 'New'}
                           </Badge>
-                          <Badge variant="outline">
+                          <Badge variant="secondary" className="bg-gray-100 text-gray-700 hover:bg-gray-200 px-3 py-1">
                             {lead.leadSource || 'Manual'}
                           </Badge>
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setEditingLead(lead);
-                              setSidebarContent('edit');
-                              setSidebarOpen(true);
-                            }}
-                            data-testid={`button-edit-${lead.id}`}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(lead.id)}
-                            data-testid={`button-delete-${lead.id}`}
-                          >
-                            <Trash2 className="w-4 h-4 text-red-500" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => toggleExpanded(lead.id)}
-                            data-testid={`button-expand-${lead.id}`}
-                          >
-                            {isExpanded ? (
-                              <ChevronUp className="w-4 h-4" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4" />
-                            )}
-                          </Button>
-                        </div>
                       </div>
+                      
+                      {/* Action Buttons */}
+                      <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditingLead(lead);
+                            setSidebarContent('edit');
+                            setSidebarOpen(true);
+                          }}
+                          data-testid={`button-edit-${lead.id}`}
+                          className="hover:bg-blue-100 hover:text-blue-700"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(lead.id)}
+                          data-testid={`button-delete-${lead.id}`}
+                          className="hover:bg-red-100 hover:text-red-700"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => toggleExpanded(lead.id)}
+                          data-testid={`button-expand-${lead.id}`}
+                          className="hover:bg-gray-100"
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
 
-                      {/* Basic Contact Info */}
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
-                        {lead.email && (
-                          <div className="flex items-center" data-testid={`text-email-${lead.id}`}>
-                            <Mail className="w-4 h-4 mr-2 text-gray-400" />
-                            <a href={`mailto:${lead.email}`} className="text-blue-600 hover:underline truncate">
+                    {/* Contact Information Cards */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {lead.email && (
+                        <div className="flex items-center p-3 bg-white/60 rounded-lg border border-blue-100 hover:border-blue-200 transition-colors" data-testid={`text-email-${lead.id}`}>
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 mr-3">
+                            <Mail className="w-4 h-4 text-blue-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs text-gray-500 font-medium">Email</p>
+                            <a href={`mailto:${lead.email}`} className="text-sm text-blue-600 hover:text-blue-800 hover:underline truncate block">
                               {lead.email}
                             </a>
                           </div>
-                        )}
-                        {lead.phone && (
-                          <div className="flex items-center" data-testid={`text-phone-${lead.id}`}>
-                            <Phone className="w-4 h-4 mr-2 text-gray-400" />
-                            <a href={`tel:${lead.phone}`} className="text-blue-600 hover:underline">
+                        </div>
+                      )}
+                      
+                      {lead.phone && (
+                        <div className="flex items-center p-3 bg-white/60 rounded-lg border border-green-100 hover:border-green-200 transition-colors" data-testid={`text-phone-${lead.id}`}>
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 mr-3">
+                            <Phone className="w-4 h-4 text-green-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs text-gray-500 font-medium">Phone</p>
+                            <a href={`tel:${lead.phone}`} className="text-sm text-green-600 hover:text-green-800 hover:underline block">
                               {lead.phone}
                             </a>
                           </div>
-                        )}
-                        {socialMediaUrls.length > 0 && (
-                          <div className="flex items-center">
-                            <Globe className="w-4 h-4 mr-2 text-gray-400" />
-                            <span className="text-gray-600">{socialMediaUrls.length} social link{socialMediaUrls.length !== 1 ? 's' : ''}</span>
+                        </div>
+                      )}
+                      
+                      {socialMediaUrls.length > 0 && (
+                        <div className="flex items-center p-3 bg-white/60 rounded-lg border border-purple-100 hover:border-purple-200 transition-colors">
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-purple-100 mr-3">
+                            <Globe className="w-4 h-4 text-purple-600" />
                           </div>
-                        )}
-                      </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs text-gray-500 font-medium">Social Media</p>
+                            <p className="text-sm text-purple-600 font-medium">
+                              {socialMediaUrls.length} link{socialMediaUrls.length !== 1 ? 's' : ''}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
                       {/* Expanded Details */}
                       {isExpanded && (
@@ -510,7 +546,7 @@ export default function MyLeads() {
               </div>
               <div className="flex-1 overflow-y-auto p-6">
                 <LeadForm 
-                  lead={sidebarContent === 'edit' ? editingLead : undefined}
+                  lead={sidebarContent === 'edit' && editingLead ? editingLead : undefined}
                   onSuccess={() => {
                     setSidebarOpen(false);
                     setEditingLead(null);
