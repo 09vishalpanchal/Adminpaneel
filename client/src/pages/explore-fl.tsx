@@ -548,11 +548,6 @@ export default function ExploreFlPage() {
                                       <span className="text-muted-foreground">Company:</span> {fullUser.company}
                                     </div>
                                   )}
-                                  {fullUser?.hourly_rate && (
-                                    <div>
-                                      <span className="text-muted-foreground">Hourly Rate:</span> ${fullUser.hourly_rate}/hr
-                                    </div>
-                                  )}
                                 </div>
                               </div>
                             );
