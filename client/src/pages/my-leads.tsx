@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import type { MyLead } from "@shared/schema";
@@ -35,6 +34,8 @@ export default function MyLeads() {
   const [expandedLeads, setExpandedLeads] = useState<Set<string>>(new Set());
   const [editingLead, setEditingLead] = useState<MyLead | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarContent, setSidebarContent] = useState<'add' | 'edit'>('add');
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -121,25 +122,17 @@ export default function MyLeads() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold">My Leads</h1>
-        <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-lead">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Lead
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Add New Lead</DialogTitle>
-            </DialogHeader>
-            <LeadForm 
-              onSuccess={() => {
-                setShowAddForm(false);
-                queryClient.invalidateQueries({ queryKey: ['/api/my-leads'] });
-              }}
-            />
-          </DialogContent>
-        </Dialog>
+          <Button 
+            data-testid="button-add-lead"
+            onClick={() => {
+              setSidebarContent('add');
+              setEditingLead(null);
+              setSidebarOpen(true);
+            }}
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Lead
+          </Button>
         </div>
 
       {/* Advanced Filters */}
@@ -304,7 +297,11 @@ export default function MyLeads() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setEditingLead(lead)}
+                            onClick={() => {
+                              setEditingLead(lead);
+                              setSidebarContent('edit');
+                              setSidebarOpen(true);
+                            }}
                             data-testid={`button-edit-${lead.id}`}
                           >
                             <Edit className="w-4 h-4" />
@@ -474,22 +471,38 @@ export default function MyLeads() {
         </div>
       )}
 
-      {/* Edit Lead Dialog */}
-      {editingLead && (
-        <Dialog open={!!editingLead} onOpenChange={() => setEditingLead(null)}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Edit Lead</DialogTitle>
-            </DialogHeader>
-            <LeadForm 
-              lead={editingLead}
-              onSuccess={() => {
-                setEditingLead(null);
-                queryClient.invalidateQueries({ queryKey: ['/api/my-leads'] });
-              }}
-            />
-          </DialogContent>
-        </Dialog>
+      {/* Sidebar for Add/Edit Forms */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          <div className="absolute inset-0 bg-black bg-opacity-50" onClick={() => setSidebarOpen(false)} />
+          <div className="absolute right-0 top-0 h-full w-full max-w-2xl bg-white shadow-xl transform transition-transform animate-in slide-in-from-right duration-300">
+            <div className="flex h-full flex-col">
+              <div className="flex items-center justify-between px-6 py-4 border-b">
+                <h2 className="text-lg font-semibold">
+                  {sidebarContent === 'add' ? 'Add New Lead' : 'Edit Lead'}
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSidebarOpen(false)}
+                  data-testid="button-close-sidebar"
+                >
+                  ×
+                </Button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-6">
+                <LeadForm 
+                  lead={sidebarContent === 'edit' ? editingLead : undefined}
+                  onSuccess={() => {
+                    setSidebarOpen(false);
+                    setEditingLead(null);
+                    queryClient.invalidateQueries({ queryKey: ['/api/my-leads'] });
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       )}
       </div>
     </AdminLayout>
