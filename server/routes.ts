@@ -175,6 +175,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update project endpoint
+  app.patch("/api/projects/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user!.id;
+      const updates = req.body;
+      
+      const updatedProject = await storage.updateProject(id, updates, userId);
+      if (!updatedProject) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+      
+      res.json(updatedProject);
+    } catch (error) {
+      console.error("Error updating project:", error);
+      res.status(500).json({ error: "Failed to update project" });
+    }
+  });
+
   // Delete project endpoint
   app.delete("/api/projects/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
