@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import type { MyLead } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
+import { AdminLayout } from "@/components/admin-layout";
 
 const LEAD_STATUSES = ['New', 'Reached', 'Not Reached', 'Connected', 'Cancelled', 'Converted', 'Callback'];
 const LEAD_SOURCES = ['Manual', 'Freelance', 'Referral', 'Website', 'Social Media', 'Other'];
@@ -124,9 +125,10 @@ export default function MyLeads() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">My Leads</h1>
+    <AdminLayout>
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h1 className="text-3xl font-bold">My Leads</h1>
         <Dialog open={showAddForm} onOpenChange={setShowAddForm}>
           <DialogTrigger asChild>
             <Button data-testid="button-add-lead">
@@ -146,7 +148,7 @@ export default function MyLeads() {
             />
           </DialogContent>
         </Dialog>
-      </div>
+        </div>
 
       {/* Filters */}
       <Card>
@@ -449,7 +451,8 @@ export default function MyLeads() {
           </DialogContent>
         </Dialog>
       )}
-    </div>
+      </div>
+    </AdminLayout>
   );
 }
 
