@@ -39,8 +39,35 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
 
   const formatRegistrationDate = (timestamp: number) => {
     if (!timestamp) return "Not available";
-    const date = new Date(timestamp * 1000);
-    return date.toLocaleDateString();
+    
+    const registrationDate = new Date(timestamp * 1000);
+    const now = new Date();
+    const diffTime = now.getTime() - registrationDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return "today";
+    if (diffDays === 1) return "yesterday";
+    if (diffDays < 30) return `${diffDays} days ago`;
+    
+    const diffYears = Math.floor(diffDays / 365);
+    const remainingAfterYears = diffDays % 365;
+    const diffMonths = Math.floor(remainingAfterYears / 30);
+    const remainingDays = remainingAfterYears % 30;
+    
+    // Handle years
+    if (diffYears > 0) {
+      if (diffMonths === 0) return `${diffYears} year${diffYears > 1 ? 's' : ''} ago`;
+      return `${diffYears} year${diffYears > 1 ? 's' : ''} ${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
+    }
+    
+    // Handle months only
+    const totalMonths = Math.floor(diffDays / 30);
+    const daysAfterMonths = diffDays % 30;
+    
+    if (totalMonths === 1 && daysAfterMonths === 0) return "1 month ago";
+    if (totalMonths === 1) return `1 month ${daysAfterMonths} days ago`;
+    if (daysAfterMonths === 0) return `${totalMonths} months ago`;
+    return `${totalMonths} months ${daysAfterMonths} days ago`;
   };
 
   const formatDescription = (text: string) => {
@@ -71,16 +98,6 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
           {/* Project Title */}
           <div>
             <h3 className="text-2xl font-bold text-purple-600 mb-2">{project.title}</h3>
-            {project.freelancerId && (
-              <Button
-                size="sm"
-                onClick={() => window.open(`https://www.freelancer.com/projects/${project.freelancerId}`, '_blank')}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                <ExternalLink className="w-4 h-4 mr-2" />
-                View on Freelancer.com
-              </Button>
-            )}
           </div>
 
           {/* Lead Status and Source */}
@@ -212,7 +229,7 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
                 </div>
                 <div>
                   <span className="font-medium text-gray-600 dark:text-gray-400">Public Name:</span>
-                  <div>{(project.ownerData as any)?.display_name || "Not available"}</div>
+                  <div>{(project.ownerData as any)?.display_name || (project.ownerData as any)?.public_name || "Not available"}</div>
                 </div>
                 <div>
                   <span className="font-medium text-gray-600 dark:text-gray-400">Location:</span>
@@ -224,7 +241,7 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
                 </div>
                 <div>
                   <span className="font-medium text-gray-600 dark:text-gray-400">Reviews:</span>
-                  <div>{(project.ownerData as any)?.reputation?.entire_site?.overall?.count || 0} reviews</div>
+                  <div>{(project.ownerData as any)?.reviews || 0} reviews</div>
                 </div>
                 <div>
                   <span className="font-medium text-gray-600 dark:text-gray-400">Registered:</span>
@@ -260,7 +277,7 @@ export function ProjectViewPopup({ project, isOpen, onClose }: ProjectViewPopupP
                   <User className="w-6 h-6 mx-auto mb-2 text-blue-600 dark:text-blue-400" />
                   <div className="text-xs text-blue-600 dark:text-blue-400 mb-1">Avg Bid</div>
                   <div className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-                    {currency?.sign}{bidStats?.bid_avg || 0}
+                    {currency?.sign}{(bidStats?.bid_avg || 0).toFixed(2)}{project.type === "HOURLY" ? "/hour" : ""}
                   </div>
                 </div>
               )}
