@@ -110,7 +110,9 @@ interface FreelancerUser {
         count?: number;
       };
     };
-    reviews?: number;
+    entire_history?: {
+      reviews?: number;
+    };
   };
 }
 
@@ -544,7 +546,7 @@ export default function ExploreFlPage() {
                                     }
                                   </div>
                                   <div>
-                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.employer_reputation?.reviews || userToShow?.employer_reputation?.reviews || project.owner?.employer_reputation?.reviews || 0} reviews
+                                    <span className="text-muted-foreground">Reviews:</span> {fullUser?.employer_reputation?.entire_history?.reviews || userToShow?.employer_reputation?.entire_history?.reviews || project.owner?.employer_reputation?.entire_history?.reviews || 0} reviews
                                   </div>
                                   <div>
                                     <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate(fullUser?.registration_date || userToShow?.registration_date || project.owner?.registration_date || 0)}
