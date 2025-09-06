@@ -150,6 +150,38 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async createLead(leadData: any, userId: string): Promise<Project> {
+    const id = randomUUID();
+    const newLead: Project = {
+      id,
+      freelancerId: Date.now(), // Use timestamp as freelancerId for manual leads
+      ownerId: 0, // No owner for manual leads
+      title: leadData.title,
+      description: leadData.description || null,
+      type: null,
+      currency: null,
+      budget: null,
+      bid_stats: null,
+      submitdate: null,
+      featured: false,
+      urgent: false,
+      ownerData: null,
+      jobs: null,
+      // Client contact fields
+      clientName: leadData.clientName || null,
+      clientEmail: leadData.clientEmail || null,
+      clientPhone: leadData.clientPhone || null,
+      facebookUrl: leadData.facebookUrl || null,
+      linkedinUrl: leadData.linkedinUrl || null,
+      otherUrl: leadData.otherUrl || null,
+      leadStatus: leadData.leadStatus || "New",
+      userId,
+      createdAt: new Date(),
+    };
+    this.projects.set(id, newLead);
+    return newLead;
+  }
+
   async updateProject(id: string, updates: Partial<Project>, userId: string): Promise<Project | null> {
     const project = this.projects.get(id);
     if (project && project.userId === userId) {

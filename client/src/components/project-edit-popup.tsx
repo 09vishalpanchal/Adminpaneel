@@ -29,46 +29,51 @@ const editProjectSchema = z.object({
 type EditProjectData = z.infer<typeof editProjectSchema>;
 
 interface ProjectEditPopupProps {
-  project: Project;
+  project?: Project;
   isOpen: boolean;
   onClose: () => void;
+  mode: 'edit' | 'create';
 }
 
-export function ProjectEditPopup({ project, isOpen, onClose }: ProjectEditPopupProps) {
+export function ProjectEditPopup({ project, isOpen, onClose, mode }: ProjectEditPopupProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const form = useForm<EditProjectData>({
     resolver: zodResolver(editProjectSchema),
     defaultValues: {
-      title: project.title,
-      description: project.description || "",
-      clientName: project.clientName || "",
-      clientEmail: project.clientEmail || "",
-      clientPhone: project.clientPhone || "",
-      facebookUrl: project.facebookUrl || "",
-      linkedinUrl: project.linkedinUrl || "",
-      otherUrl: project.otherUrl || "",
-      leadStatus: project.leadStatus || "New",
+      title: project?.title || "",
+      description: project?.description || "",
+      clientName: project?.clientName || "",
+      clientEmail: project?.clientEmail || "",
+      clientPhone: project?.clientPhone || "",
+      facebookUrl: project?.facebookUrl || "",
+      linkedinUrl: project?.linkedinUrl || "",
+      otherUrl: project?.otherUrl || "",
+      leadStatus: project?.leadStatus || "New",
     },
   });
 
   const updateProjectMutation = useMutation({
     mutationFn: async (data: EditProjectData) => {
-      return apiRequest(`/api/projects/${project.id}`, "PATCH", data);
+      if (mode === 'create') {
+        return apiRequest('/api/projects/leads', "POST", data);
+      } else {
+        return apiRequest(`/api/projects/${project!.id}`, "PATCH", data);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       toast({
         title: "Success",
-        description: "Project updated successfully!",
+        description: mode === 'create' ? "New lead created successfully!" : "Project updated successfully!",
       });
       onClose();
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to update project. Please try again.",
+        description: mode === 'create' ? "Failed to create lead. Please try again." : "Failed to update project. Please try again.",
         variant: "destructive",
       });
     },
@@ -110,11 +115,13 @@ export function ProjectEditPopup({ project, isOpen, onClose }: ProjectEditPopupP
       />
       
       {/* Popup */}
-      <div className="fixed right-0 top-0 h-full w-96 bg-white dark:bg-gray-900 shadow-2xl z-50 overflow-y-auto">
+      <div className="fixed right-0 top-0 h-full w-1/2 bg-white dark:bg-gray-900 shadow-2xl z-50 overflow-y-auto">
         <div className="p-6">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white">Edit Project Lead</h2>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+              {mode === 'create' ? 'Add New Lead' : 'Edit Project Lead'}
+            </h2>
             <Button
               variant="ghost"
               size="sm"
@@ -127,11 +134,13 @@ export function ProjectEditPopup({ project, isOpen, onClose }: ProjectEditPopupP
           </div>
 
           {/* Current Status Badge */}
-          <div className="mb-6">
-            <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(project.leadStatus || "New")}`}>
-              Current Status: {project.leadStatus || "New"}
+          {mode === 'edit' && project && (
+            <div className="mb-6">
+              <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(project.leadStatus || "New")}`}>
+                Current Status: {project.leadStatus || "New"}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Form */}
           <Form {...form}>
@@ -335,7 +344,7 @@ export function ProjectEditPopup({ project, isOpen, onClose }: ProjectEditPopupP
                   data-testid="button-save-project"
                 >
                   <Save className="w-4 h-4 mr-2" />
-                  {updateProjectMutation.isPending ? "Saving..." : "Save Changes"}
+                  {updateProjectMutation.isPending ? "Saving..." : (mode === 'create' ? "Create Lead" : "Save Changes")}
                 </Button>
                 <Button
                   type="button"

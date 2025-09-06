@@ -175,6 +175,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create new lead endpoint
+  app.post("/api/projects/leads", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const leadData = req.body;
+      
+      const newLead = await storage.createLead(leadData, userId);
+      res.json(newLead);
+    } catch (error) {
+      console.error("Error creating lead:", error);
+      res.status(500).json({ error: "Failed to create lead" });
+    }
+  });
+
   // Update project endpoint
   app.patch("/api/projects/:id", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
