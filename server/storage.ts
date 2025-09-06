@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Session, type Project, type InsertProject, type FlClient } from "@shared/schema";
+import { type User, type InsertUser, type Session, type Project, type InsertProject, type FlClient, type MyLead, type InsertMyLead } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 
@@ -20,6 +20,12 @@ export interface IStorage {
   saveFlClients(usernames: string[], userId: string): Promise<FlClient[]>;
   getFlClients(userId: string): Promise<FlClient[]>;
   deleteFlClients(userId: string): Promise<void>;
+  // My Leads CRUD operations
+  createMyLead(leadData: InsertMyLead, userId: string): Promise<MyLead>;
+  getMyLeads(userId: string): Promise<MyLead[]>;
+  getMyLead(id: string, userId: string): Promise<MyLead | undefined>;
+  updateMyLead(id: string, updates: Partial<MyLead>, userId: string): Promise<MyLead | null>;
+  deleteMyLead(id: string, userId: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -27,12 +33,14 @@ export class MemStorage implements IStorage {
   private sessions: Map<string, Session>;
   private projects: Map<string, Project>;
   private flClients: Map<string, FlClient>;
+  private myLeads: Map<string, MyLead>;
 
   constructor() {
     this.users = new Map();
     this.sessions = new Map();
     this.projects = new Map();
     this.flClients = new Map();
+    this.myLeads = new Map();
     this.initializeDefaultAdmin();
   }
 
@@ -242,6 +250,56 @@ export class MemStorage implements IStorage {
       ([, client]) => client.userId === userId
     );
     clientsToDelete.forEach(([id]) => this.flClients.delete(id));
+  }
+
+  // My Leads CRUD operations
+  async createMyLead(leadData: InsertMyLead, userId: string): Promise<MyLead> {
+    const id = randomUUID();
+    const now = new Date();
+    const lead: MyLead = { 
+      ...leadData, 
+      id, 
+      userId,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.myLeads.set(id, lead);
+    return lead;
+  }
+
+  async getMyLeads(userId: string): Promise<MyLead[]> {
+    return Array.from(this.myLeads.values()).filter(
+      (lead) => lead.userId === userId
+    );
+  }
+
+  async getMyLead(id: string, userId: string): Promise<MyLead | undefined> {
+    const lead = this.myLeads.get(id);
+    return lead && lead.userId === userId ? lead : undefined;
+  }
+
+  async updateMyLead(id: string, updates: Partial<MyLead>, userId: string): Promise<MyLead | null> {
+    const lead = this.myLeads.get(id);
+    if (!lead || lead.userId !== userId) {
+      return null;
+    }
+    
+    const updatedLead: MyLead = { 
+      ...lead, 
+      ...updates, 
+      id, // Ensure ID doesn't change
+      userId, // Ensure userId doesn't change
+      updatedAt: new Date(),
+    };
+    this.myLeads.set(id, updatedLead);
+    return updatedLead;
+  }
+
+  async deleteMyLead(id: string, userId: string): Promise<void> {
+    const lead = this.myLeads.get(id);
+    if (lead && lead.userId === userId) {
+      this.myLeads.delete(id);
+    }
   }
 }
 
