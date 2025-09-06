@@ -15,6 +15,8 @@ export interface IStorage {
   getSavedProjects(userId: string): Promise<Project[]>;
   isProjectSaved(freelancerId: number, userId: string): Promise<boolean>;
   deleteProject(id: string, userId: string): Promise<void>;
+  createLead(leadData: any, userId: string): Promise<Project>;
+  updateProject(id: string, updates: Partial<Project>, userId: string): Promise<Project | null>;
 }
 
 export class MemStorage implements IStorage {
