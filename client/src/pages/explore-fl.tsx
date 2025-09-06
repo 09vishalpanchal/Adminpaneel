@@ -139,6 +139,7 @@ export default function ExploreFlPage() {
   const [limit, setLimit] = useState("20");
   const [savedProjects, setSavedProjects] = useState<Set<number>>(new Set());
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<number>>(new Set());
+  const [savingProjectId, setSavingProjectId] = useState<number | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -258,6 +259,7 @@ export default function ExploreFlPage() {
   // Save project mutation - includes user data for local storage
   const saveProjectMutation = useMutation({
     mutationFn: async (project: FreelancerProject) => {
+      setSavingProjectId(project.id);
       // Get full user data for this project owner
       const fullUser = getFullUserData(project.owner_id);
       
@@ -310,6 +312,7 @@ export default function ExploreFlPage() {
       return response.json();
     },
     onSuccess: (_, project) => {
+      setSavingProjectId(null);
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       queryClient.invalidateQueries({ queryKey: ["/api/fl-clients"] });
@@ -319,6 +322,7 @@ export default function ExploreFlPage() {
       });
     },
     onError: (error: any) => {
+      setSavingProjectId(null);
       toast({
         title: "Failed to save project",
         description: error.message || "Unable to save project",
@@ -477,7 +481,7 @@ export default function ExploreFlPage() {
               ))
             : projects.map((project) => {
                 const isSaved = savedProjects.has(project.id);
-                const isSaving = saveProjectMutation.isPending;
+                const isSaving = savingProjectId === project.id;
 
                 return (
                   <Card key={project.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-blue-950/30">
