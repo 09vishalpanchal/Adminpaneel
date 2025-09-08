@@ -783,7 +783,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ]
       });
       
-      const page = await browser.newPage();
+      let page = await browser.newPage();
       
       // Set user agent
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
@@ -811,8 +811,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
               userDataDir: './chrome-user-data' // Use persistent data directory
             });
             
-            const pages = await browser.pages();
-            const page = pages[0] || await browser.newPage();
+            // Create a fresh page for this session
+            const page = await browser.newPage();
+            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
             
             // Navigate to Freelancer.com to establish session
             console.log('Navigating to Freelancer.com to establish session');
@@ -839,8 +840,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.log('No auth cookies found - user may need to login');
             }
             
+            // Important: Re-assign the page variable so it's used in the API calls
+            // Close the old page if it exists and create a new one to avoid detached frame issues
+            await page.close();
+            const newPage = await browser.newPage();
+            await newPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+            
+            // Set the cookies on the new page
+            for (const cookie of cookies) {
+              await newPage.setCookie(cookie);
+            }
+            
+            // Update the page reference
+            page = newPage;
+            
           } catch (error) {
-            console.log('Failed to connect to existing session, using fresh browser');
+            console.log('Failed to connect to existing session, using fresh browser:', error instanceof Error ? error.message : String(error));
+            
+            // Fallback: create a fresh page with the original browser
+            const page = await browser.newPage();
+            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
           }
         }
         

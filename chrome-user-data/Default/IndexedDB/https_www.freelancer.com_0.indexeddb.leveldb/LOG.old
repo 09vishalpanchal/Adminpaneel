@@ -1,0 +1,17 @@
+2025/09/08-11:42:10.907 46df Reusing MANIFEST /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/09/08-11:42:10.908 46df Recovering log #4
+2025/09/08-11:42:10.908 46df Reusing old log /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/000004.log 
+2025/09/08-11:42:11.057 46de Level-0 table #8: started
+2025/09/08-11:42:11.061 46de Level-0 table #8: 2886 bytes OK
+2025/09/08-11:42:11.068 46de Delete type=0 #4
+2025/09/08-11:42:11.069 46de Manual compaction at level-0 from '\x00\x05\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x06\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-11:42:11.454 46e0 Level-0 table #10: started
+2025/09/08-11:42:11.459 46e0 Level-0 table #10: 662 bytes OK
+2025/09/08-11:42:11.466 46e0 Delete type=0 #7
+2025/09/08-11:42:11.466 46e7 Manual compaction at level-0 from '\x00\x06\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x07\x00\x00\x00' @ 0 : 0; will stop at '\x00\x06\x00\x00\x05' @ 168 : 1
+2025/09/08-11:42:11.466 46e7 Compacting 1@0 + 1@1 files
+2025/09/08-11:42:11.470 46e7 Generated table #11@0: 73 keys, 1818 bytes
+2025/09/08-11:42:11.470 46e7 Compacted 1@0 + 1@1 files => 1818 bytes
+2025/09/08-11:42:11.477 46e7 compacted to: files[ 0 1 1 0 0 0 0 ]
+2025/09/08-11:42:11.477 46e7 Delete type=2 #10
+2025/09/08-11:42:11.478 46de Manual compaction at level-0 from '\x00\x06\x00\x00\x05' @ 168 : 1 .. '\x00\x07\x00\x00\x00' @ 0 : 0; will stop at (end)
