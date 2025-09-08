@@ -757,204 +757,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Freelancer user API using Puppeteer with browser context
+  // Simple Freelancer user API - returns a template for user to manually fetch
   app.post("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
-    const puppeteer = await import('puppeteer');
-    let browser;
-    
     try {
       const { userId } = req.params;
-      const { cookies, autoAuth } = req.body;
+      console.log(`Request for Freelancer user: ${userId}`);
       
-      console.log(`Fetching Freelancer user with Puppeteer: ${userId}`);
+      // Return the direct API URL for the user to access in their browser
+      const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
       
-      // Launch browser
-      browser = await puppeteer.default.launch({
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-accelerated-2d-canvas',
-          '--no-first-run',
-          '--no-zygote',
-          '--single-process',
-          '--disable-gpu'
-        ]
+      res.json({
+        message: "Open this URL in your browser to get authenticated data",
+        apiUrl: apiUrl,
+        instructions: [
+          "1. Click the link below to open in new tab",
+          "2. Make sure you're logged in to Freelancer.com",
+          "3. Copy the JSON response from that page",
+          "4. Paste it back here"
+        ],
+        note: "This will include email data if you're properly authenticated"
       });
-      
-      let page = await browser.newPage();
-      
-      // Set user agent
-      await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
-      
-      // If autoAuth is enabled, try to get session by visiting the main site first and extracting cookies
-      if (autoAuth || cookies) {
-        if (autoAuth) {
-          console.log('Auto-authentication mode: trying to connect to existing browser session');
-          
-          // First, try to connect using existing browser data directory
-          try {
-            await browser.close(); // Close the fresh browser instance
-            
-            // Launch with user data directory to access existing session
-            browser = await puppeteer.default.launch({
-              headless: false, // Set to false to access existing session
-              args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--disable-web-security',
-                '--disable-features=VizDisplayCompositor',
-                '--remote-debugging-port=9222'
-              ],
-              userDataDir: './chrome-user-data' // Use persistent data directory
-            });
-            
-            // Create a fresh page for this session
-            let authPage = await browser.newPage();
-            await authPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
-            
-            // Navigate to Freelancer.com to establish session
-            console.log('Navigating to Freelancer.com to establish session');
-            await authPage.goto('https://www.freelancer.com/dashboard', { 
-              waitUntil: 'networkidle2',
-              timeout: 30000 
-            });
-            
-            // Wait and check if we're logged in
-            await new Promise(resolve => setTimeout(resolve, 3000));
-            
-            // Try to detect login status by checking for cookies
-            const cookies = await authPage.cookies();
-            const hasAuthCookies = cookies.some(cookie => 
-              cookie.name.includes('session') || 
-              cookie.name.includes('auth') || 
-              cookie.name.includes('token')
-            );
-            
-            console.log(`Auth cookies found: ${hasAuthCookies}`);
-            console.log(`Total cookies: ${cookies.length}`);
-            
-            if (!hasAuthCookies) {
-              console.log('No auth cookies found - user may need to login');
-            }
-            
-            // Close the auth page and apply cookies to the main page
-            await authPage.close();
-            
-            // Set the cookies on the main page
-            for (const cookie of cookies) {
-              await page.setCookie(cookie);
-            }
-            
-          } catch (error) {
-            console.log('Failed to connect to existing session, using fresh browser:', error instanceof Error ? error.message : String(error));
-          }
-        }
-        
-        // Set cookies if provided
-        if (cookies) {
-          console.log(`Setting user cookies for authentication`);
-          const cookiePairs = cookies.split(';');
-          for (const cookiePair of cookiePairs) {
-            const [name, ...valueParts] = cookiePair.trim().split('=');
-            const value = valueParts.join('=');
-            if (name && value) {
-              await page.setCookie({
-                name: name.trim(),
-                value: value.trim(),
-                domain: '.freelancer.com'
-              });
-            }
-          }
-        }
-      }
-      
-      // Try multiple API endpoints to get complete user data including email
-      const apiUrls = [
-        `https://www.freelancer.com/api/users/0.1/users/${userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`,
-        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`,
-        `https://www.freelancer.com/api/users/0.1/users/${userId}?complete=true&webapp=1`,
-        `https://www.freelancer.com/api/users/0.1/users?users%5B%5D=${userId}&avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true`
-      ];
-      
-      let jsonData = null;
-      let lastError = null;
-      
-      // Try multiple endpoints to get complete user data
-      for (let i = 0; i < apiUrls.length; i++) {
-        const apiUrl = apiUrls[i];
-        console.log(`Trying API endpoint ${i + 1}: ${apiUrl}`);
-        
-        try {
-          const response = await page.goto(apiUrl, { 
-            waitUntil: 'networkidle2',
-            timeout: 30000 
-          });
-          
-          if (!response) {
-            console.log(`No response for endpoint ${i + 1}`);
-            continue;
-          }
-          
-          console.log(`Endpoint ${i + 1} response status: ${response.status()}`);
-          
-          if (response.status() === 200) {
-            // Try to extract JSON from the page
-            const data = await page.evaluate(() => {
-              const body = document.body;
-              if (body) {
-                const text = body.innerText || body.textContent || '';
-                try {
-                  return JSON.parse(text);
-                } catch (e) {
-                  return { error: 'Failed to parse JSON', content: text.substring(0, 1000) };
-                }
-              }
-              return { error: 'No body content found' };
-            });
-            
-            // If we got valid data and it has user info, use it
-            if (data && !data.error && (data.result || data.users || data.id)) {
-              jsonData = data;
-              console.log(`Successfully got data from endpoint ${i + 1}`);
-              break;
-            }
-          }
-        } catch (error) {
-          console.log(`Endpoint ${i + 1} failed:`, error instanceof Error ? error.message : String(error));
-          lastError = error;
-        }
-      }
-      
-      if (!jsonData) {
-        throw new Error(`Failed to get data from all endpoints. Last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`);
-      }
-      
-      // Add debug info
-      const responseWithDebug = {
-        ...jsonData,
-        _debug: {
-          method: 'puppeteer-multi-endpoint',
-          requestTimestamp: new Date().toISOString(),
-          endpointsTried: apiUrls.length,
-          note: 'Tried multiple endpoints to find email data'
-        }
-      };
-      
-      res.json(responseWithDebug);
       
     } catch (error) {
-      console.error("Error fetching freelancer user with Puppeteer:", error);
+      console.error("Error handling freelancer user request:", error);
       res.status(500).json({ 
-        error: "Failed to fetch user data using browser automation", 
+        error: "Failed to handle request", 
         details: error instanceof Error ? error.message : String(error) 
       });
-    } finally {
-      if (browser) {
-        await browser.close();
-      }
     }
   });
 

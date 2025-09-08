@@ -89,13 +89,11 @@ export default function GetUserPage() {
     checkFreelancerAuth();
   }, []);
 
-  // Fetch user data from Freelancer API via our backend proxy
-  const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
+  // Get the API URL for manual access
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["/api/freelancer-user", userId],
     queryFn: async () => {
-      const response = await apiRequest("POST", `/api/freelancer-user/${userId}`, {
-        autoAuth: true // Signal backend to try auto authentication
-      });
+      const response = await apiRequest("POST", `/api/freelancer-user/${userId}`, {});
       return response.json();
     },
     enabled: shouldFetch,
@@ -195,6 +193,46 @@ export default function GetUserPage() {
                   Login to Freelancer.com
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* API URL Response */}
+        {data && !data.result && data.apiUrl && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Get Authenticated Data</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-blue-50 border border-blue-200 rounded p-4">
+                <p className="text-sm text-blue-800 mb-3">
+                  {data.message}
+                </p>
+                <div className="space-y-2 text-xs text-blue-700">
+                  {data.instructions?.map((instruction: string, index: number) => (
+                    <p key={index}>{instruction}</p>
+                  ))}
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <Button 
+                  onClick={() => window.open(data.apiUrl, '_blank')}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  Open Freelancer API in New Tab
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => navigator.clipboard.writeText(data.apiUrl)}
+                >
+                  Copy URL
+                </Button>
+              </div>
+              
+              <p className="text-xs text-muted-foreground">
+                {data.note}
+              </p>
             </CardContent>
           </Card>
         )}

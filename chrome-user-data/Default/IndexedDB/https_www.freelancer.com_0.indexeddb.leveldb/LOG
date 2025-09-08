@@ -1,25 +1,25 @@
-2025/09/08-11:44:55.627 4a52 Reusing MANIFEST /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
-2025/09/08-11:44:55.627 4a52 Recovering log #16
-2025/09/08-11:44:55.627 4a52 Reusing old log /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/000016.log 
-2025/09/08-11:44:55.628 4a52 Delete type=2 #15
-2025/09/08-11:44:55.674 4a52 Level-0 table #21: started
-2025/09/08-11:44:55.677 4a52 Level-0 table #21: 660 bytes OK
-2025/09/08-11:44:55.685 4a52 Delete type=0 #16
-2025/09/08-11:44:55.686 4a52 Manual compaction at level-0 from '\x00\x09\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x0a\x00\x00\x00' @ 0 : 0; will stop at '\x00\x09\x00\x00\x05' @ 225 : 1
-2025/09/08-11:44:55.686 4a52 Compacting 1@0 + 1@1 files
-2025/09/08-11:44:55.690 4a52 Generated table #22@0: 73 keys, 1819 bytes
-2025/09/08-11:44:55.690 4a52 Compacted 1@0 + 1@1 files => 1819 bytes
-2025/09/08-11:44:55.699 4a52 compacted to: files[ 0 1 1 0 0 0 0 ]
-2025/09/08-11:44:55.699 4a52 Delete type=2 #21
-2025/09/08-11:44:55.699 4a52 Manual compaction at level-0 from '\x00\x09\x00\x00\x05' @ 225 : 1 .. '\x00\x0a\x00\x00\x00' @ 0 : 0; will stop at (end)
-2025/09/08-11:44:56.009 4a52 Level-0 table #24: started
-2025/09/08-11:44:56.013 4a52 Level-0 table #24: 664 bytes OK
-2025/09/08-11:44:56.020 4a52 Delete type=2 #18
-2025/09/08-11:44:56.020 4a52 Delete type=0 #20
-2025/09/08-11:44:56.021 4a52 Manual compaction at level-0 from '\x00\x0a\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x0b\x00\x00\x00' @ 0 : 0; will stop at '\x00\x0a\x00\x00\x05' @ 244 : 1
-2025/09/08-11:44:56.021 4a52 Compacting 1@0 + 1@1 files
-2025/09/08-11:44:56.024 4a52 Generated table #25@0: 73 keys, 1816 bytes
-2025/09/08-11:44:56.024 4a52 Compacted 1@0 + 1@1 files => 1816 bytes
-2025/09/08-11:44:56.032 4a52 compacted to: files[ 0 1 1 0 0 0 0 ]
-2025/09/08-11:44:56.032 4a52 Delete type=2 #24
-2025/09/08-11:44:56.035 4a52 Manual compaction at level-0 from '\x00\x0a\x00\x00\x05' @ 244 : 1 .. '\x00\x0b\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-11:46:26.646 4cf0 Reusing MANIFEST /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/09/08-11:46:26.647 4cf0 Recovering log #23
+2025/09/08-11:46:26.647 4cf0 Reusing old log /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/000023.log 
+2025/09/08-11:46:26.647 4cf0 Delete type=2 #22
+2025/09/08-11:46:26.691 4cf1 Level-0 table #28: started
+2025/09/08-11:46:26.695 4cf1 Level-0 table #28: 661 bytes OK
+2025/09/08-11:46:26.710 4cf1 Delete type=0 #23
+2025/09/08-11:46:26.712 4cf1 Manual compaction at level-0 from '\x00\x0b\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x0c\x00\x00\x00' @ 0 : 0; will stop at '\x00\x0b\x00\x00\x05' @ 263 : 1
+2025/09/08-11:46:26.712 4cf1 Compacting 1@0 + 1@1 files
+2025/09/08-11:46:26.717 4cf1 Generated table #29@0: 73 keys, 1820 bytes
+2025/09/08-11:46:26.718 4cf1 Compacted 1@0 + 1@1 files => 1820 bytes
+2025/09/08-11:46:26.724 4cf1 compacted to: files[ 0 1 1 0 0 0 0 ]
+2025/09/08-11:46:26.724 4cf1 Delete type=2 #28
+2025/09/08-11:46:26.725 4cf1 Manual compaction at level-0 from '\x00\x0b\x00\x00\x05' @ 263 : 1 .. '\x00\x0c\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-11:46:27.155 4cf3 Level-0 table #31: started
+2025/09/08-11:46:27.163 4cf3 Level-0 table #31: 658 bytes OK
+2025/09/08-11:46:27.169 4cf3 Delete type=2 #25
+2025/09/08-11:46:27.169 4cf3 Delete type=0 #27
+2025/09/08-11:46:27.170 4cf1 Manual compaction at level-0 from '\x00\x0c\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x0d\x00\x00\x00' @ 0 : 0; will stop at '\x00\x0c\x00\x00\x05' @ 282 : 1
+2025/09/08-11:46:27.170 4cf1 Compacting 1@0 + 1@1 files
+2025/09/08-11:46:27.174 4cf1 Generated table #32@0: 73 keys, 1824 bytes
+2025/09/08-11:46:27.174 4cf1 Compacted 1@0 + 1@1 files => 1824 bytes
+2025/09/08-11:46:27.187 4cf1 compacted to: files[ 0 1 1 0 0 0 0 ]
+2025/09/08-11:46:27.187 4cf1 Delete type=2 #31
+2025/09/08-11:46:27.188 4cf3 Manual compaction at level-0 from '\x00\x0c\x00\x00\x05' @ 282 : 1 .. '\x00\x0d\x00\x00\x00' @ 0 : 0; will stop at (end)
