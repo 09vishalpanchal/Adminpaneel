@@ -571,8 +571,8 @@ alert('✅ Cookies sent! You can close this popup now.');
           </Card>
         )}
 
-        {/* 100% Automatic Headless Solution */}
-        {data && data.needsCookies && (
+        {/* 100% Automatic Headless Solution - Always Available */}
+        {(
           <Card>
             <CardHeader>
               <CardTitle>🤖 Perfect Headless Automation</CardTitle>
