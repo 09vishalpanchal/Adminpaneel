@@ -190,33 +190,6 @@ export default function ProjectLeadsPage() {
                             {project.title}
                           </h3>
                           
-                          {/* Project badges */}
-                          <div className="flex space-x-2 mb-3">
-                            {project.leadStatus && (
-                              <Badge className={`text-xs shadow-lg ${
-                                project.leadStatus === "New" ? "bg-gradient-to-r from-blue-400 to-blue-600 text-white" :
-                                project.leadStatus === "Reached" ? "bg-gradient-to-r from-yellow-400 to-yellow-600 text-white" :
-                                project.leadStatus === "Not Reached" ? "bg-gradient-to-r from-red-400 to-red-600 text-white" :
-                                project.leadStatus === "Connected" ? "bg-gradient-to-r from-green-400 to-green-600 text-white" :
-                                project.leadStatus === "Cancelled" ? "bg-gradient-to-r from-gray-400 to-gray-600 text-white" :
-                                project.leadStatus === "Converted" ? "bg-gradient-to-r from-purple-400 to-purple-600 text-white" :
-                                project.leadStatus === "Callback" ? "bg-gradient-to-r from-orange-400 to-orange-600 text-white" :
-                                "bg-gradient-to-r from-gray-400 to-gray-600 text-white"
-                              }`}>
-                                {project.leadStatus}
-                              </Badge>
-                            )}
-                            {project.leadSource && (
-                              <Badge className={`text-xs shadow-lg ${
-                                project.leadSource === "Freelance" ? "bg-gradient-to-r from-orange-400 to-orange-600 text-white" :
-                                project.leadSource === "Manual" ? "bg-gradient-to-r from-teal-400 to-teal-600 text-white" :
-                                project.leadSource === "Referral" ? "bg-gradient-to-r from-pink-400 to-pink-600 text-white" :
-                                "bg-gradient-to-r from-gray-400 to-gray-600 text-white"
-                              }`}>
-                                {project.leadSource}
-                              </Badge>
-                            )}
-                          </div>
 
                           {/* Project Owner Information */}
                           {project.ownerData && (
@@ -249,11 +222,9 @@ export default function ProjectLeadsPage() {
                                     <span className="text-muted-foreground">Username:</span> @{(project.ownerData as any).username}
                                   </div>
                                 )}
-                                {(project.ownerData as any)?.display_name && (
-                                  <div>
-                                    <span className="text-muted-foreground">Public Name:</span> {(project.ownerData as any).display_name}
-                                  </div>
-                                )}
+                                <div>
+                                  <span className="text-muted-foreground">Public Name:</span> {(project.ownerData as any)?.display_name || (project.ownerData as any)?.username || "Not available"}
+                                </div>
                                 {(project.ownerData as any)?.location?.country && (
                                   <div>
                                     <span className="text-muted-foreground">Location:</span> {
@@ -334,7 +305,29 @@ export default function ProjectLeadsPage() {
                             <div className="mb-4">
                               <h4 className="font-medium mb-2">Description:</h4>
                               <div className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-950/50 dark:to-gray-950/50 p-3 rounded-lg border border-slate-200 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-300">
-                                {formatDescription(project.description)}
+                                {(() => {
+                                  const description = project.description || "";
+                                  const isExpanded = expandedDescriptions.has(project.id);
+                                  const shouldShowToggle = description.length > 200;
+                                  
+                                  return (
+                                    <>
+                                      {isExpanded ? formatDescription(description) : formatDescription(truncateDescription(description))}
+                                      {shouldShowToggle && (
+                                        <div className="mt-2">
+                                          <Button
+                                            variant="link"
+                                            size="sm"
+                                            onClick={() => toggleDescription(project.id)}
+                                            className="p-0 h-auto text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+                                          >
+                                            {isExpanded ? "Show less" : "Show more"}
+                                          </Button>
+                                        </div>
+                                      )}
+                                    </>
+                                  );
+                                })()}
                               </div>
                             </div>
                           )}
