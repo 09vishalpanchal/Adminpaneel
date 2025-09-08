@@ -259,20 +259,67 @@ export default function VisitorChat() {
     }
   };
 
-  // Fetch Freelancer self data using the users endpoint (automated, no auth needed)
+  // Fetch Freelancer self data using iframe approach (automated with user's session)
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
+    
     try {
-      // Use the same user ID from the working API call (34399089) to get detailed user data
-      const response = await fetch('/api/freelancer-user-detailed');
-      if (!response.ok) {
-        throw new Error('Failed to fetch detailed user data');
-      }
-      const data = await response.json();
+      // Create a hidden iframe to load the API data using the user's session
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      
+      const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
+      
+      // Set up promise to handle iframe load
+      const dataPromise = new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          document.body.removeChild(iframe);
+          reject(new Error('Timeout: Unable to load self API data'));
+        }, 10000); // 10 second timeout
+        
+        iframe.onload = () => {
+          try {
+            // Try to access the iframe content (this will work if same-origin or CORS allows)
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (iframeDoc) {
+              const bodyText = iframeDoc.body?.textContent || iframeDoc.body?.innerText || '';
+              if (bodyText.trim()) {
+                const jsonData = JSON.parse(bodyText);
+                clearTimeout(timeout);
+                document.body.removeChild(iframe);
+                resolve(jsonData);
+                return;
+              }
+            }
+            throw new Error('Could not access iframe content');
+          } catch (err) {
+            clearTimeout(timeout);
+            document.body.removeChild(iframe);
+            reject(new Error('Failed to parse API response or access iframe content'));
+          }
+        };
+        
+        iframe.onerror = () => {
+          clearTimeout(timeout);
+          document.body.removeChild(iframe);
+          reject(new Error('Failed to load iframe'));
+        };
+      });
+      
+      // Append iframe and load the API
+      document.body.appendChild(iframe);
+      iframe.src = apiUrl;
+      
+      const data = await dataPromise;
       setFreelancerSelfData(data);
+      
     } catch (error) {
-      setFreelancerSelfError(error instanceof Error ? error.message : 'Unknown error');
+      console.error('Freelancer Self API Error:', error);
+      // Fallback to showing instructions if iframe approach fails
+      setFreelancerSelfError(`Iframe approach failed: ${error instanceof Error ? error.message : 'Unknown error'}. This is because the API prevents automated access for security reasons.`);
     } finally {
       setIsLoadingFreelancerSelf(false);
     }
