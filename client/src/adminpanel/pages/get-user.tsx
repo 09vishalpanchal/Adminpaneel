@@ -144,7 +144,8 @@ export default function GetUserPage() {
         
         if (event.data.type === 'FREELANCER_COOKIES_EXTRACTED') {
           window.removeEventListener('message', messageHandler);
-          handleCookieExtractionSuccess(event.data.sessionId, event.data.cookieCount);
+          alert(`✅ Cookies extracted successfully! ${event.data.cookieCount} cookies received.`);
+          refetch(); // Refresh the user data
         } else if (event.data.type === 'FREELANCER_COOKIES_FAILED') {
           window.removeEventListener('message', messageHandler);
           alert('❌ Failed to extract cookies. Please make sure you\'re logged into Freelancer.com and try again.');
@@ -365,9 +366,9 @@ export default function GetUserPage() {
   };
 
   // Add state to track auto service status
-  const [autoServiceActive, setAutoServiceActive] = React.useState(false);
+  const [autoServiceActive, setAutoServiceActive] = useState(false);
   
-  React.useEffect(() => {
+  useEffect(() => {
     // Check if headless service is active
     const checkServiceStatus = async () => {
       try {
