@@ -6,9 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp, X, Download, Paperclip } from "lucide-react";
-import { ObjectUploader } from "@/components/ObjectUploader";
-import type { UploadResult } from "@uppy/core";
+import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp, X } from "lucide-react";
 import type { MyLead } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { AdminLayout } from "@/components/admin-layout";
@@ -26,12 +24,6 @@ interface AdditionalInfo {
   value: string;
 }
 
-interface Attachment {
-  name: string;
-  url: string;
-  type: string;
-  size: number;
-}
 
 export default function MyLeads() {
   const [searchTerm, setSearchTerm] = useState("");
@@ -304,7 +296,6 @@ export default function MyLeads() {
             const isExpanded = expandedLeads.has(lead.id);
             const socialMediaUrls = (lead.socialMediaUrls as SocialMediaUrl[]) || [];
             const additionalInfo = (lead.additionalInfo as AdditionalInfo[]) || [];
-            const attachments = (lead.attachments as Attachment[]) || [];
             
             return (
               <Card key={lead.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-l-blue-500 bg-gradient-to-r from-white to-slate-50/30">
@@ -471,35 +462,6 @@ export default function MyLeads() {
                           )}
 
                           {/* Attachments */}
-                          {attachments.length > 0 && (
-                            <div>
-                              <h4 className="font-medium text-gray-900 mb-2">Attachments</h4>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                {attachments.map((attachment, index) => (
-                                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border">
-                                    <div className="flex items-center space-x-2">
-                                      <Paperclip className="w-4 h-4 text-gray-500" />
-                                      <div>
-                                        <p className="text-sm font-medium text-gray-900 truncate">{attachment.name}</p>
-                                        <p className="text-xs text-gray-500">
-                                          {(attachment.size / 1024 / 1024).toFixed(2)} MB
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => window.open(attachment.url, '_blank')}
-                                      data-testid={`button-download-attachment-${lead.id}-${index}`}
-                                      className="hover:bg-blue-100 hover:text-blue-700"
-                                    >
-                                      <Download className="w-4 h-4" />
-                                    </Button>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
 
                           {/* Timestamps */}
                           <div className="text-xs text-gray-500 pt-2 border-t">
@@ -617,7 +579,6 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
     note: lead?.note || '',
     socialMediaUrls: (lead?.socialMediaUrls as SocialMediaUrl[]) || [{ name: '', url: '' }],
     additionalInfo: (lead?.additionalInfo as AdditionalInfo[]) || [{ label: '', value: '' }],
-    attachments: (lead?.attachments as Attachment[]) || [],
   });
   
   const { toast } = useToast();
@@ -634,7 +595,6 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
         ...data,
         socialMediaUrls: data.socialMediaUrls.filter((sm: SocialMediaUrl) => sm.name.trim() || sm.url.trim()),
         additionalInfo: data.additionalInfo.filter((info: AdditionalInfo) => info.label.trim() || info.value.trim()),
-        attachments: data.attachments,
       };
       
       return apiRequest(method, endpoint, cleanData);
@@ -715,52 +675,6 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
   };
 
   // File upload functions
-  const handleGetUploadParameters = async () => {
-    const response = await apiRequest('POST', '/api/objects/upload');
-    return {
-      method: 'PUT' as const,
-      url: response.uploadURL,
-    };
-  };
-
-  const handleFileUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    result.successful.forEach((file) => {
-      const newAttachment: Attachment = {
-        name: file.name || 'Unknown file',
-        url: file.uploadURL || '',
-        type: file.type || 'unknown',
-        size: file.size || 0,
-      };
-      
-      setFormData(prev => ({
-        ...prev,
-        attachments: [...prev.attachments, newAttachment]
-      }));
-    });
-    
-    if (result.successful.length > 0) {
-      toast({ title: `${result.successful.length} file(s) uploaded successfully` });
-    }
-  };
-
-  const removeAttachment = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      attachments: prev.attachments.filter((_, i) => i !== index)
-    }));
-  };
-
-  const downloadAttachment = (attachment: Attachment) => {
-    window.open(attachment.url, '_blank');
-  };
-
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
 
   return (
     <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="space-y-6">
@@ -953,68 +867,6 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
         </div>
       </div>
 
-      {/* Attachments */}
-      <div>
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-semibold">Attachments</h3>
-          <ObjectUploader
-            maxNumberOfFiles={5}
-            maxFileSize={10485760} // 10MB
-            onGetUploadParameters={handleGetUploadParameters}
-            onComplete={handleFileUploadComplete}
-            buttonClassName="h-9"
-          >
-            <Paperclip className="w-4 h-4 mr-2" />
-            Upload Files
-          </ObjectUploader>
-        </div>
-        
-        {formData.attachments.length > 0 && (
-          <div className="space-y-2">
-            {formData.attachments.map((attachment, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
-                <div className="flex items-center space-x-3">
-                  <Paperclip className="w-4 h-4 text-gray-500" />
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{attachment.name}</p>
-                    <p className="text-xs text-gray-500">
-                      {formatFileSize(attachment.size)} • {attachment.type}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => downloadAttachment(attachment)}
-                    data-testid={`button-download-attachment-${index}`}
-                  >
-                    <Download className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => removeAttachment(index)}
-                    data-testid={`button-remove-attachment-${index}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        
-        {formData.attachments.length === 0 && (
-          <div className="text-center py-8 text-gray-500 border border-dashed border-gray-300 rounded-lg">
-            <Paperclip className="w-8 h-8 mx-auto mb-2 text-gray-400" />
-            <p className="text-sm">No attachments yet</p>
-            <p className="text-xs">Upload files using the button above</p>
-          </div>
-        )}
-      </div>
 
       {/* Form Actions */}
       <div className="flex justify-end space-x-2 pt-4 border-t">
