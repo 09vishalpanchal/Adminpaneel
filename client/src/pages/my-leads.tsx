@@ -111,6 +111,175 @@ export default function MyLeads() {
     return colors[status as keyof typeof colors] || 'bg-gray-500';
   };
 
+  // CSV Export functionality
+  const handleExportCSV = () => {
+    if (leads.length === 0) {
+      toast({ title: "No leads to export", variant: "destructive" });
+      return;
+    }
+
+    // Convert leads to CSV format
+    const csvHeaders = [
+      'Name', 'Email', 'Phone', 'Lead Source', 'Status', 'Note',
+      'Social Media URLs', 'Additional Info', 'Created Date'
+    ];
+
+    const csvRows = leads.map((lead: MyLead) => {
+      const socialMediaUrls = (lead.socialMediaUrls as SocialMediaUrl[]) || [];
+      const additionalInfo = (lead.additionalInfo as AdditionalInfo[]) || [];
+      
+      // Format social media URLs as "Platform: URL"
+      const socialMediaStr = socialMediaUrls
+        .filter(sm => sm.name || sm.url)
+        .map(sm => `${sm.name}: ${sm.url}`)
+        .join('; ');
+      
+      // Format additional info as "Label: Value"
+      const additionalInfoStr = additionalInfo
+        .filter(info => info.label || info.value)
+        .map(info => `${info.label}: ${info.value}`)
+        .join('; ');
+
+      return [
+        lead.name || '',
+        lead.email || '',
+        lead.phone || '',
+        lead.leadSource || '',
+        lead.status || '',
+        lead.note || '',
+        socialMediaStr,
+        additionalInfoStr,
+        lead.createdAt ? new Date(lead.createdAt).toLocaleDateString() : ''
+      ];
+    });
+
+    // Combine headers and rows
+    const csvContent = [csvHeaders, ...csvRows]
+      .map(row => row.map(field => `"${(field || '').toString().replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+
+    // Create and download CSV file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+    link.setAttribute('download', `my-leads-${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({ title: `Exported ${leads.length} leads to CSV` });
+  };
+
+  // CSV Import functionality
+  const handleImportCSV = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+      toast({ title: "Please select a valid CSV file", variant: "destructive" });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const csvText = e.target?.result as string;
+        const lines = csvText.split('\n').filter(line => line.trim());
+        
+        if (lines.length < 2) {
+          toast({ title: "CSV file appears to be empty or invalid", variant: "destructive" });
+          return;
+        }
+
+        // Parse CSV headers and data
+        const headers = lines[0].split(',').map(h => h.replace(/"/g, '').trim());
+        const dataRows = lines.slice(1);
+
+        const importedLeads = dataRows.map(row => {
+          const values = row.split(',').map(v => v.replace(/"/g, '').trim());
+          const leadData: any = {};
+
+          headers.forEach((header, index) => {
+            const value = values[index] || '';
+            switch (header.toLowerCase()) {
+              case 'name':
+                leadData.name = value;
+                break;
+              case 'email':
+                leadData.email = value;
+                break;
+              case 'phone':
+                leadData.phone = value;
+                break;
+              case 'lead source':
+                leadData.leadSource = value || 'Manual';
+                break;
+              case 'status':
+                leadData.status = value || 'New';
+                break;
+              case 'note':
+                leadData.note = value;
+                break;
+              case 'social media urls':
+                // Parse "Platform: URL; Platform2: URL2" format
+                if (value) {
+                  const socialMedia = value.split(';').map(sm => {
+                    const [name, url] = sm.split(':').map(s => s.trim());
+                    return { name: name || '', url: url || '' };
+                  }).filter(sm => sm.name || sm.url);
+                  leadData.socialMediaUrls = socialMedia.length > 0 ? socialMedia : [{ name: '', url: '' }];
+                } else {
+                  leadData.socialMediaUrls = [{ name: '', url: '' }];
+                }
+                break;
+              case 'additional info':
+                // Parse "Label: Value; Label2: Value2" format
+                if (value) {
+                  const additionalInfo = value.split(';').map(info => {
+                    const [label, val] = info.split(':').map(s => s.trim());
+                    return { label: label || '', value: val || '' };
+                  }).filter(info => info.label || info.value);
+                  leadData.additionalInfo = additionalInfo.length > 0 ? additionalInfo : [{ label: '', value: '' }];
+                } else {
+                  leadData.additionalInfo = [{ label: '', value: '' }];
+                }
+                break;
+            }
+          });
+
+          return leadData;
+        }).filter(lead => lead.name || lead.email || lead.phone); // Filter out completely empty rows
+
+        if (importedLeads.length === 0) {
+          toast({ title: "No valid lead data found in CSV", variant: "destructive" });
+          return;
+        }
+
+        // Send imported leads to backend
+        const response = await apiRequest('POST', '/api/my-leads/import', { leads: importedLeads });
+        const result = await response.json();
+
+        // Refresh the leads list
+        queryClient.invalidateQueries({ queryKey: ['/api/my-leads'] });
+        
+        toast({ 
+          title: `Successfully imported ${result.imported || importedLeads.length} leads`,
+          description: result.skipped ? `${result.skipped} leads were skipped due to validation errors` : undefined
+        });
+
+      } catch (error) {
+        console.error('CSV import error:', error);
+        toast({ title: "Error importing CSV file", variant: "destructive" });
+      }
+    };
+
+    reader.readAsText(file);
+    // Clear the input so the same file can be selected again
+    event.target.value = '';
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-48">
