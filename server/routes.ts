@@ -787,50 +787,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set user agent
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
       
-      // Navigate to the API endpoint directly
-      const apiUrl = `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`;
+      // Try multiple API endpoints to get complete user data including email
+      const apiUrls = [
+        `https://www.freelancer.com/api/users/0.1/users/${userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`,
+        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`,
+        `https://www.freelancer.com/api/users/0.1/users/${userId}?complete=true&webapp=1`,
+        `https://www.freelancer.com/api/users/0.1/users?users%5B%5D=${userId}&avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true`
+      ];
       
-      console.log(`Navigating to: ${apiUrl}`);
+      let jsonData = null;
+      let lastError = null;
       
-      // Go to the API endpoint
-      const response = await page.goto(apiUrl, { 
-        waitUntil: 'networkidle2',
-        timeout: 30000 
-      });
-      
-      if (!response) {
-        throw new Error('Failed to load page');
+      // Try multiple endpoints to get complete user data
+      for (let i = 0; i < apiUrls.length; i++) {
+        const apiUrl = apiUrls[i];
+        console.log(`Trying API endpoint ${i + 1}: ${apiUrl}`);
+        
+        try {
+          const response = await page.goto(apiUrl, { 
+            waitUntil: 'networkidle2',
+            timeout: 30000 
+          });
+          
+          if (!response) {
+            console.log(`No response for endpoint ${i + 1}`);
+            continue;
+          }
+          
+          console.log(`Endpoint ${i + 1} response status: ${response.status()}`);
+          
+          if (response.status() === 200) {
+            // Try to extract JSON from the page
+            const data = await page.evaluate(() => {
+              const body = document.body;
+              if (body) {
+                const text = body.innerText || body.textContent || '';
+                try {
+                  return JSON.parse(text);
+                } catch (e) {
+                  return { error: 'Failed to parse JSON', content: text.substring(0, 1000) };
+                }
+              }
+              return { error: 'No body content found' };
+            });
+            
+            // If we got valid data and it has user info, use it
+            if (data && !data.error && (data.result || data.users || data.id)) {
+              jsonData = data;
+              console.log(`Successfully got data from endpoint ${i + 1}`);
+              break;
+            }
+          }
+        } catch (error) {
+          console.log(`Endpoint ${i + 1} failed:`, error instanceof Error ? error.message : String(error));
+          lastError = error;
+        }
       }
       
-      console.log(`Page response status: ${response.status()}`);
-      
-      // Get the page content
-      const content = await page.content();
-      console.log(`Content preview: ${content.substring(0, 200)}`);
-      
-      // Try to extract JSON from the page
-      const jsonData = await page.evaluate(() => {
-        // Try to get JSON from page content
-        const body = document.body;
-        if (body) {
-          const text = body.innerText || body.textContent || '';
-          try {
-            return JSON.parse(text);
-          } catch (e) {
-            return { error: 'Failed to parse JSON', content: text.substring(0, 1000) };
-          }
-        }
-        return { error: 'No body content found' };
-      });
+      if (!jsonData) {
+        throw new Error(`Failed to get data from all endpoints. Last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`);
+      }
       
       // Add debug info
       const responseWithDebug = {
         ...jsonData,
         _debug: {
-          method: 'puppeteer',
-          responseStatus: response.status(),
+          method: 'puppeteer-multi-endpoint',
           requestTimestamp: new Date().toISOString(),
-          contentPreview: content.substring(0, 200)
+          endpointsTried: apiUrls.length,
+          note: 'Tried multiple endpoints to find email data'
         }
       };
       
