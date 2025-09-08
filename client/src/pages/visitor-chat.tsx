@@ -259,67 +259,81 @@ export default function VisitorChat() {
     }
   };
 
-  // Fetch Freelancer self data using iframe approach (automated with user's session)
+  // Fetch Freelancer self data using popup window approach (automated with user's session)
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
     
     try {
-      // Create a hidden iframe to load the API data using the user's session
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      
       const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
       
-      // Set up promise to handle iframe load
+      // Create a small popup window to load the API
+      const popup = window.open(apiUrl, 'freelancer_self', 'width=1,height=1,left=-1000,top=-1000');
+      
+      if (!popup) {
+        throw new Error('Popup blocked - please allow popups for this site');
+      }
+      
+      // Set up promise to handle popup data
       const dataPromise = new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
-          document.body.removeChild(iframe);
+          popup.close();
           reject(new Error('Timeout: Unable to load self API data'));
-        }, 10000); // 10 second timeout
+        }, 15000); // 15 second timeout
         
-        iframe.onload = () => {
+        // Listen for messages from the popup
+        const messageHandler = (event: MessageEvent) => {
+          if (event.origin !== 'https://www.freelancer.com') return;
+          
           try {
-            // Try to access the iframe content (this will work if same-origin or CORS allows)
-            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-            if (iframeDoc) {
-              const bodyText = iframeDoc.body?.textContent || iframeDoc.body?.innerText || '';
-              if (bodyText.trim()) {
-                const jsonData = JSON.parse(bodyText);
-                clearTimeout(timeout);
-                document.body.removeChild(iframe);
-                resolve(jsonData);
-                return;
-              }
-            }
-            throw new Error('Could not access iframe content');
-          } catch (err) {
             clearTimeout(timeout);
-            document.body.removeChild(iframe);
-            reject(new Error('Failed to parse API response or access iframe content'));
+            popup.close();
+            window.removeEventListener('message', messageHandler);
+            resolve(event.data);
+          } catch (err) {
+            window.removeEventListener('message', messageHandler);
+            reject(new Error('Failed to parse API response'));
           }
         };
         
-        iframe.onerror = () => {
-          clearTimeout(timeout);
-          document.body.removeChild(iframe);
-          reject(new Error('Failed to load iframe'));
-        };
+        window.addEventListener('message', messageHandler);
+        
+        // Check popup periodically for data
+        const checkPopup = setInterval(() => {
+          try {
+            if (popup.closed) {
+              clearInterval(checkPopup);
+              clearTimeout(timeout);
+              window.removeEventListener('message', messageHandler);
+              reject(new Error('Popup was closed'));
+              return;
+            }
+            
+            // Try to access popup content
+            const popupDoc = popup.document;
+            if (popupDoc && popupDoc.body) {
+              const bodyText = popupDoc.body.textContent || popupDoc.body.innerText || '';
+              if (bodyText.trim() && bodyText.startsWith('{')) {
+                const jsonData = JSON.parse(bodyText);
+                clearInterval(checkPopup);
+                clearTimeout(timeout);
+                popup.close();
+                window.removeEventListener('message', messageHandler);
+                resolve(jsonData);
+              }
+            }
+          } catch (err) {
+            // Cross-origin access blocked - continue waiting
+          }
+        }, 1000);
       });
-      
-      // Append iframe and load the API
-      document.body.appendChild(iframe);
-      iframe.src = apiUrl;
       
       const data = await dataPromise;
       setFreelancerSelfData(data);
       
     } catch (error) {
       console.error('Freelancer Self API Error:', error);
-      // Fallback to showing instructions if iframe approach fails
-      setFreelancerSelfError(`Iframe approach failed: ${error instanceof Error ? error.message : 'Unknown error'}. This is because the API prevents automated access for security reasons.`);
+      setFreelancerSelfError(`Popup approach failed: ${error instanceof Error ? error.message : 'Unknown error'}. Browser security prevents automated access to the authenticated API.`);
     } finally {
       setIsLoadingFreelancerSelf(false);
     }
