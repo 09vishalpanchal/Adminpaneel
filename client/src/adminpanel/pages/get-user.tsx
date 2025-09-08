@@ -153,164 +153,20 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* User Data Display */}
-        {user && (
-          <div className="space-y-6">
-            {/* Basic Info Card */}
-            <Card>
-              <CardHeader>
-                <CardTitle>User Profile</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-start gap-6">
-                  <Avatar className="h-20 w-20">
-                    <AvatarImage src={user.avatar_large} alt={user.display_name} />
-                    <AvatarFallback>{user.display_name?.charAt(0) || 'U'}</AvatarFallback>
-                  </Avatar>
-                  
-                  <div className="flex-1 space-y-3">
-                    <div>
-                      <h3 className="text-xl font-semibold" data-testid="text-display-name">
-                        {user.display_name}
-                      </h3>
-                      <p className="text-muted-foreground">@{user.username}</p>
-                      {user.tagline && (
-                        <p className="text-sm mt-1 italic">{user.tagline}</p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary" data-testid="badge-user-id">
-                        ID: {user.id}
-                      </Badge>
-                      <Badge variant="outline">
-                        <Star className="h-3 w-3 mr-1" />
-                        {user.reputation?.entire_site || 0}
-                      </Badge>
-                      {user.status?.freelancer_verified && (
-                        <Badge variant="default" className="bg-blue-500">
-                          <Shield className="h-3 w-3 mr-1" />
-                          Verified
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Location & Contact Info */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Location & Contact</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {user.location && (
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    <span data-testid="text-location">
-                      {user.location.city}, {user.location.country?.name}
-                      {user.location.country?.flag_url && (
-                        <img 
-                          src={user.location.country.flag_url} 
-                          alt={user.location.country.name}
-                          className="inline-block ml-2 h-4 w-6"
-                        />
-                      )}
-                    </span>
-                  </div>
-                )}
-
-                {user.marketing_mobile_number && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-muted-foreground" />
-                    <span data-testid="text-phone">{user.marketing_mobile_number}</span>
-                  </div>
-                )}
-
-                {user.primary_language && (
-                  <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-muted-foreground" />
-                    <span data-testid="text-language">Primary Language: {user.primary_language}</span>
-                  </div>
-                )}
-
-                {user.timezone && (
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
-                    <span data-testid="text-timezone">
-                      Timezone: {user.timezone.name} (GMT{user.timezone.offset >= 0 ? '+' : ''}{user.timezone.offset})
-                    </span>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Verification Status */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Verification Status</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="flex items-center gap-2">
-                    <Badge variant={user.status?.email_verified ? "default" : "secondary"}>
-                      Email {user.status?.email_verified ? "Verified" : "Not Verified"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={user.status?.phone_verified ? "default" : "secondary"}>
-                      Phone {user.status?.phone_verified ? "Verified" : "Not Verified"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={user.status?.identity_verified ? "default" : "secondary"}>
-                      Identity {user.status?.identity_verified ? "Verified" : "Not Verified"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={user.status?.facebook_connected ? "default" : "secondary"}>
-                      Facebook {user.status?.facebook_connected ? "Connected" : "Not Connected"}
-                    </Badge>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={user.status?.freelancer_verified ? "default" : "secondary"}>
-                      Freelancer {user.status?.freelancer_verified ? "Verified" : "Not Verified"}
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Profile Description */}
-            {user.profile_description && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Profile Description</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm leading-relaxed" data-testid="text-description">
-                    {user.profile_description}
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Registration Info */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Registration Information</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span data-testid="text-registration-date">
-                    Member since: {new Date(user.registration_date * 1000).toLocaleDateString()}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+        {/* Raw API Response Display */}
+        {data && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Complete API Response (Testing)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <pre className="bg-muted p-4 rounded-lg overflow-auto max-h-[600px] text-sm">
+                <code data-testid="text-api-response">
+                  {JSON.stringify(data, null, 2)}
+                </code>
+              </pre>
+            </CardContent>
+          </Card>
         )}
       </div>
     </AdminLayout>
