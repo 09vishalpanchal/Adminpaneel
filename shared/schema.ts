@@ -81,6 +81,12 @@ export const visitors = pgTable("visitors", {
   location: jsonb("location"), // { city, country, region, etc. }
   userAgent: text("user_agent"),
   deviceInfo: jsonb("device_info"), // { browser, os, device type, etc. }
+  // Authentication Data
+  email: text("email"), // Email from Gmail OAuth
+  name: text("name"), // Full name from Gmail OAuth
+  googleId: text("google_id"), // Google user ID
+  profileImage: text("profile_image"), // Profile picture URL
+  isAuthenticated: boolean("is_authenticated").default(false),
   // Status and Management
   status: text("status").default("online"), // online, offline
   lastSeen: timestamp("last_seen").defaultNow(),
