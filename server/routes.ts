@@ -757,170 +757,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Global browser instance for persistent sessions
-  let globalBrowser: any = null;
-  let globalPage: any = null;
-  let sessionEstablished = false;
+  // Store user's browser cookies for API requests
+  let userSessionCookies: any[] = [];
+  let cookiesLastUpdated = 0;
+  const COOKIE_REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
 
-  // Freelancer user API with persistent browser session
+  // Freelancer user API using user's actual browser session
   app.post("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
-    const puppeteer = await import('puppeteer');
+    const { userId } = req.params;
+    const { updateCookies } = req.body;
+    
+    console.log(`Fetching Freelancer user data: ${userId} using user's browser session`);
     
     try {
-      const { userId } = req.params;
-      console.log(`Fetching Freelancer user data: ${userId} using persistent session`);
+      // If no cookies stored or cookies are old, request them from user
+      const now = Date.now();
+      const needsCookieUpdate = userSessionCookies.length === 0 || 
+                               (now - cookiesLastUpdated) > COOKIE_REFRESH_INTERVAL ||
+                               updateCookies;
       
-      // Initialize global browser if not exists
-      if (!globalBrowser || !globalPage) {
-        console.log('Initializing persistent browser session...');
-        
-        globalBrowser = await puppeteer.default.launch({
-          headless: false, // Keep visible so user can login initially
-          args: [
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--disable-web-security',
-            '--disable-features=VizDisplayCompositor'
-          ],
-          userDataDir: './freelancer-session' // Persistent session directory
-        });
-        
-        globalPage = await globalBrowser.newPage();
-        await globalPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
-        
-        // Navigate to Freelancer.com
-        console.log('Navigating to Freelancer.com...');
-        await globalPage.goto('https://www.freelancer.com/', { 
-          waitUntil: 'networkidle2',
-          timeout: 30000 
-        });
-        
-        // Check if user is already logged in
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        
-        try {
-          // Try to detect if logged in by looking for user-specific elements
-          const isLoggedIn = await globalPage.evaluate(() => {
-            // Check for common logged-in indicators
-            const loginButton = document.querySelector('a[href*="login"]');
-            const userMenu = document.querySelector('[data-user-menu], [data-username], .user-menu');
-            const dashboard = document.querySelector('a[href*="dashboard"]');
-            
-            return !loginButton || !!userMenu || !!dashboard;
-          });
-          
-          sessionEstablished = isLoggedIn;
-          console.log(`Session status: ${sessionEstablished ? 'Logged in' : 'Not logged in'}`);
-          
-        } catch (error) {
-          console.log('Could not determine login status');
-          sessionEstablished = false;
-        }
-      }
-      
-      // Check session health
-      if (!globalPage || globalPage.isClosed()) {
-        console.log('Page closed, recreating...');
-        globalPage = await globalBrowser.newPage();
-        await globalPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
-        sessionEstablished = false;
-      }
-      
-      // If not logged in, return instructions for one-time login
-      if (!sessionEstablished) {
+      if (needsCookieUpdate) {
         return res.json({
-          needsLogin: true,
-          message: "One-time login required",
+          needsCookies: true,
+          message: "Please provide your current Freelancer.com cookies",
           instructions: [
-            "1. A browser window has opened to Freelancer.com",
-            "2. Please login to your Freelancer account in that window",
-            "3. After logging in, come back here and click 'Fetch User' again",
-            "4. Future requests will be fully automatic!"
+            "1. In your current browser (where you're logged into Freelancer.com):",
+            "2. Press F12 to open Developer Tools",
+            "3. Go to Application tab → Cookies → https://www.freelancer.com",
+            "4. Right-click and 'Select All' cookies, then copy",
+            "5. Paste them below and click 'Update Session'"
           ],
-          note: "You only need to login once. The session will persist for all future requests."
+          note: "This will sync with your actual browser session for automatic email data access"
         });
       }
       
-      // Now try to access the API directly
+      // Use fetch API to make direct HTTP request with user's cookies
       const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
       
-      console.log(`Requesting API: ${apiUrl}`);
+      // Convert stored cookies to cookie string
+      const cookieString = userSessionCookies.map(cookie => 
+        `${cookie.name}=${cookie.value}`
+      ).join('; ');
       
-      const response = await globalPage.goto(apiUrl, {
-        waitUntil: 'networkidle2',
-        timeout: 30000
-      });
+      console.log(`Making API request with ${userSessionCookies.length} cookies`);
       
-      if (!response) {
-        throw new Error('No response received from API');
-      }
-      
-      console.log(`API Response status: ${response.status()}`);
-      
-      // If authentication failed, mark session as invalid
-      if (response.status() !== 200) {
-        sessionEstablished = false;
-        return res.json({
-          needsLogin: true,
-          message: "Session expired - please login again",
-          instructions: [
-            "1. The browser window should still be open",
-            "2. Navigate to Freelancer.com and login",
-            "3. Come back here and try again"
-          ],
-          note: "Your session may have expired. Please login again."
-        });
-      }
-      
-      // Extract JSON data from the page
-      const jsonData = await globalPage.evaluate(() => {
-        const body = document.body;
-        if (body) {
-          const text = body.innerText || body.textContent || '';
-          try {
-            return JSON.parse(text);
-          } catch (e) {
-            return { 
-              error: 'Failed to parse JSON', 
-              content: text.substring(0, 500),
-              fullContent: text
-            };
-          }
+      // Make direct HTTP request with user's session cookies
+      const response = await fetch(apiUrl, {
+        method: 'GET',
+        headers: {
+          'Cookie': cookieString,
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'application/json',
+          'Referer': 'https://www.freelancer.com/',
+          'X-Requested-With': 'XMLHttpRequest'
         }
-        return { error: 'No content found' };
       });
       
-      console.log('Data extracted successfully');
+      console.log(`API Response status: ${response.status}`);
       
-      // Mark session as established if we got valid data
-      if (jsonData && jsonData.result && jsonData.result.email) {
-        sessionEstablished = true;
-        console.log('Session confirmed active with email data');
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          // Session expired, need fresh cookies
+          userSessionCookies = [];
+          cookiesLastUpdated = 0;
+          
+          return res.json({
+            needsCookies: true,
+            message: "Session expired - please update your cookies",
+            instructions: [
+              "1. Make sure you're still logged into Freelancer.com",
+              "2. Get fresh cookies using F12 → Application → Cookies",
+              "3. Paste the updated cookies below"
+            ],
+            note: "Your browser session may have expired"
+          });
+        }
+        
+        throw new Error(`API request failed with status ${response.status}`);
       }
       
-      // Check if we got valid user data
+      const jsonData = await response.json();
+      console.log('Data extracted successfully using user session');
+      
+      // Check if we got valid user data with email
       if (jsonData && jsonData.result && jsonData.result.id) {
         res.json({
           success: true,
           data: jsonData,
           timestamp: new Date().toISOString(),
-          method: 'puppeteer-direct-fetch'
-        });
-      } else if (jsonData && jsonData.error) {
-        res.status(400).json({
-          error: "Failed to get user data",
-          details: jsonData.error,
-          content: jsonData.content,
-          apiUrl: apiUrl,
-          suggestion: "Try logging into Freelancer.com first"
+          method: 'user-browser-session',
+          sessionSync: true
         });
       } else {
         res.json({
           warning: "Partial data received",
           data: jsonData,
-          apiUrl: apiUrl,
-          suggestion: "Data may be incomplete - check if logged in"
+          suggestion: "Data may be incomplete - check your browser session"
         });
       }
       
@@ -928,7 +860,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching freelancer user:", error);
       
       // Reset session on error
-      sessionEstablished = false;
+      userSessionCookies = [];
+      cookiesLastUpdated = 0;
       
       const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${req.params.userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
       
@@ -950,29 +883,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Endpoint to check session status
-  app.get("/api/freelancer-session-status", authenticateToken, async (req: AuthenticatedRequest, res) => {
-    res.json({
-      browserActive: !!(globalBrowser && globalPage && !globalPage.isClosed()),
-      sessionEstablished: sessionEstablished,
-      message: sessionEstablished ? "Ready for automatic fetching" : "Login required"
-    });
+  // Endpoint to update user's browser cookies
+  app.post("/api/update-freelancer-cookies", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { cookies } = req.body;
+      
+      if (!cookies) {
+        return res.status(400).json({ error: "Cookies are required" });
+      }
+      
+      // Parse cookies from various formats
+      let parsedCookies: any[] = [];
+      
+      // Handle different cookie formats
+      if (typeof cookies === 'string') {
+        // Handle clipboard format from DevTools
+        const lines = cookies.split('\n').filter(line => line.trim());
+        
+        for (const line of lines) {
+          const parts = line.split('\t');
+          if (parts.length >= 2) {
+            parsedCookies.push({
+              name: parts[0],
+              value: parts[parts.length - 1],
+              domain: '.freelancer.com'
+            });
+          }
+        }
+      } else if (Array.isArray(cookies)) {
+        parsedCookies = cookies;
+      }
+      
+      if (parsedCookies.length === 0) {
+        return res.status(400).json({ error: "No valid cookies found" });
+      }
+      
+      userSessionCookies = parsedCookies;
+      cookiesLastUpdated = Date.now();
+      
+      console.log(`Updated ${parsedCookies.length} cookies from user's browser session`);
+      
+      res.json({ 
+        message: "Cookies updated successfully",
+        cookieCount: parsedCookies.length,
+        validUntil: new Date(cookiesLastUpdated + COOKIE_REFRESH_INTERVAL).toISOString()
+      });
+      
+    } catch (error) {
+      console.error("Failed to update cookies:", error);
+      res.status(500).json({ error: "Failed to update cookies" });
+    }
   });
 
-  // Endpoint to reset session
-  app.post("/api/reset-freelancer-session", authenticateToken, async (req: AuthenticatedRequest, res) => {
-    try {
-      if (globalBrowser) {
-        await globalBrowser.close();
-      }
-      globalBrowser = null;
-      globalPage = null;
-      sessionEstablished = false;
-      
-      res.json({ message: "Session reset successfully" });
-    } catch (error) {
-      res.status(500).json({ error: "Failed to reset session" });
-    }
+  // Endpoint to check session status
+  app.get("/api/freelancer-session-status", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    const now = Date.now();
+    const isValid = userSessionCookies.length > 0 && (now - cookiesLastUpdated) < COOKIE_REFRESH_INTERVAL;
+    
+    res.json({
+      hasValidSession: isValid,
+      cookieCount: userSessionCookies.length,
+      lastUpdated: cookiesLastUpdated > 0 ? new Date(cookiesLastUpdated).toISOString() : null,
+      validUntil: isValid ? new Date(cookiesLastUpdated + COOKIE_REFRESH_INTERVAL).toISOString() : null,
+      message: isValid ? "Ready for automatic fetching" : "Cookie update required"
+    });
   });
 
   const httpServer = createServer(app);

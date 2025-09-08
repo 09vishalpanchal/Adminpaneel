@@ -117,22 +117,32 @@ export default function GetUserPage() {
     }
   };
 
-  const handleFetchWithCookies = async () => {
+  const handleUpdateCookies = async () => {
     try {
-      const response = await apiRequest("POST", `/api/freelancer-user/${userId}`, {
-        cookies: cookieInput,
-        useSession: true
+      // First, update the cookies
+      const updateResponse = await apiRequest("POST", "/api/update-freelancer-cookies", {
+        cookies: cookieInput
       });
-      const result = await response.json();
+      const updateResult = await updateResponse.json();
       
-      if (result.success) {
-        setParsedData(result.data);
+      if (updateResult.error) {
+        alert("Failed to update cookies: " + updateResult.error);
+        return;
+      }
+      
+      // Then fetch user data with updated cookies
+      const dataResponse = await apiRequest("POST", `/api/freelancer-user/${userId}`, {});
+      const dataResult = await dataResponse.json();
+      
+      if (dataResult.success) {
+        setParsedData(dataResult.data);
         setCookieInput("");
+        alert(`Success! Updated ${updateResult.cookieCount} cookies and retrieved user data.`);
       } else {
-        alert("Failed to fetch with cookies: " + (result.error || "Unknown error"));
+        alert("Cookies updated but failed to fetch data: " + (dataResult.error || "Unknown error"));
       }
     } catch (error) {
-      alert("Error fetching with cookies: " + error);
+      alert("Error updating session: " + error);
     }
   };
 
@@ -254,11 +264,11 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* One-time Login Required */}
-        {data && data.needsLogin && (
+        {/* Cookie Sync Required */}
+        {data && data.needsCookies && (
           <Card>
             <CardHeader>
-              <CardTitle>🔑 One-Time Login Required</CardTitle>
+              <CardTitle>🔄 Sync with Your Browser Session</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="bg-blue-50 border border-blue-200 rounded p-3">
@@ -272,26 +282,29 @@ export default function GetUserPage() {
                 </div>
               </div>
               
+              <div>
+                <label className="text-sm font-medium">Paste your Freelancer.com cookies:</label>
+                <textarea
+                  className="w-full h-32 p-2 border rounded-md font-mono text-xs mt-1"
+                  placeholder="Paste the cookies from DevTools here..."
+                  value={cookieInput}
+                  onChange={(e) => setCookieInput(e.target.value)}
+                />
+              </div>
+              
               <div className="bg-green-50 border border-green-200 rounded p-2">
                 <p className="text-green-700 text-xs">
-                  ✨ {data.note || "After login, all future requests will be fully automatic!"}
+                  ✨ {data.note || "This syncs with your actual browser session - all future requests will be automatic!"}
                 </p>
               </div>
               
-              <div className="flex space-x-2">
-                <Button 
-                  onClick={() => refetch()}
-                  className="bg-blue-600 hover:bg-blue-700"
-                >
-                  I've Logged In - Try Again
-                </Button>
-                <Button 
-                  variant="outline"
-                  onClick={() => window.open('https://www.freelancer.com/', '_blank')}
-                >
-                  Open Freelancer.com
-                </Button>
-              </div>
+              <Button 
+                onClick={handleUpdateCookies}
+                disabled={!cookieInput.trim()}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                Update Session & Fetch Data
+              </Button>
             </CardContent>
           </Card>
         )}
