@@ -1,4 +1,11 @@
-2025/09/08-13:32:46.759 14f1 Creating DB /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb since it was missing.
-2025/09/08-13:32:46.770 14f1 Reusing MANIFEST /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
-2025/09/08-13:32:46.892 14f1 Manual compaction at level-0 from '\x00\x01\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x02\x00\x00\x00' @ 0 : 0; will stop at (end)
-2025/09/08-13:32:47.909 14f3 Manual compaction at level-0 from '\x00\x03\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x04\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-13:45:56.372 194c Reusing MANIFEST /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/09/08-13:45:56.373 194c Recovering log #3
+2025/09/08-13:45:56.373 194c Reusing old log /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/000003.log 
+2025/09/08-13:45:56.860 194f Level-0 table #5: started
+2025/09/08-13:45:56.904 194f Level-0 table #5: 5197 bytes OK
+2025/09/08-13:45:56.928 194f Delete type=0 #3
+2025/09/08-13:45:56.929 194c Manual compaction at level-0 from '\x00\x05\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x06\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-13:45:57.877 194c Level-0 table #7: started
+2025/09/08-13:45:57.881 194c Level-0 table #7: 1168 bytes OK
+2025/09/08-13:45:57.889 194c Delete type=0 #4
+2025/09/08-13:45:57.889 194c Manual compaction at level-0 from '\x00\x06\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x07\x00\x00\x00' @ 0 : 0; will stop at (end)

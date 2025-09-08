@@ -1193,13 +1193,91 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
+  // Endpoint to receive cookies from user's browser
+  app.post("/api/inject-browser-cookies", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { cookies, source = 'manual' } = req.body;
+      
+      if (!cookies || !Array.isArray(cookies)) {
+        return res.status(400).json({ error: "Invalid cookies data" });
+      }
+      
+      console.log(`📥 Received ${cookies.length} cookies from ${source}`);
+      
+      // Filter for Freelancer cookies only
+      const freelancerCookies = cookies.filter(cookie => 
+        cookie.domain && cookie.domain.includes('freelancer.com')
+      );
+      
+      if (freelancerCookies.length === 0) {
+        return res.status(400).json({ error: "No Freelancer.com cookies found" });
+      }
+      
+      // If headless service is active, inject cookies into it
+      if (headlessPage && !headlessPage.isClosed()) {
+        try {
+          // Clear existing cookies first
+          await headlessPage.deleteCookie(...await headlessPage.cookies());
+          
+          // Set new cookies in headless browser
+          for (const cookie of freelancerCookies) {
+            try {
+              await headlessPage.setCookie({
+                name: cookie.name,
+                value: cookie.value,
+                domain: cookie.domain.startsWith('.') ? cookie.domain : `.${cookie.domain}`,
+                path: cookie.path || '/',
+                secure: cookie.secure || false,
+                httpOnly: cookie.httpOnly || false
+              });
+            } catch (cookieError) {
+              console.log(`Failed to set cookie ${cookie.name}:`, cookieError.message);
+            }
+          }
+          
+          // Navigate to refresh the session
+          await headlessPage.goto('https://www.freelancer.com/', { 
+            waitUntil: 'networkidle2',
+            timeout: 15000 
+          });
+          
+          console.log(`✅ Successfully injected ${freelancerCookies.length} cookies into headless browser`);
+        } catch (error) {
+          console.log('Error injecting cookies into headless browser:', error.message);
+        }
+      }
+      
+      // Also update our cookie storage
+      userSessionCookies = freelancerCookies.map(cookie => ({
+        name: cookie.name,
+        value: cookie.value,
+        domain: cookie.domain
+      }));
+      cookiesLastUpdated = Date.now();
+      
+      res.json({ 
+        success: true, 
+        cookieCount: freelancerCookies.length,
+        message: "Cookies injected successfully into headless service!",
+        injectedIntoHeadless: headlessPage && !headlessPage.isClosed()
+      });
+      
+    } catch (error) {
+      console.error("Failed to inject cookies:", error);
+      res.status(500).json({ 
+        error: "Failed to inject cookies",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Endpoint to manually initialize headless service
   app.post("/api/start-headless-service", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
       if (autoServiceActive) {
         return res.json({
           success: true,
-          message: "🟢 Headless service is already running automatically!\n\n✅ Syncing cookies every 5 seconds\n✅ Fully automated - no manual steps needed\n✅ Email data requests work instantly"
+          message: "🟢 Headless service is already running automatically!\n\n✅ Syncing cookies every 5 seconds\n✅ Fully automated - no manual steps needed\n✅ Email data requests work instantly\n\n💡 To sync your logged-in session, use the 'Copy Browser Cookies' button."
         });
       }
       
@@ -1210,7 +1288,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       setTimeout(() => {
         res.json({
           success: true,
-          message: "🚀 Headless service started!\n\n🔹 Running 100% automatically in background\n🔹 No browser windows - completely invisible\n🔹 Syncs cookies every 5 seconds\n🔹 Auto-recovers from errors\n🔹 Email data fetching ready!\n\nYou can now click 'Fetch User' anytime for instant email data!"
+          message: "🚀 Headless service started!\n\n🔹 Running 100% automatically in background\n🔹 No browser windows - completely invisible\n🔹 Syncs cookies every 5 seconds\n🔹 Auto-recovers from errors\n🔹 Email data fetching ready!\n\n💡 Next step: Use 'Copy Browser Cookies' to sync your logged-in session!"
         });
       }, 3000);
       

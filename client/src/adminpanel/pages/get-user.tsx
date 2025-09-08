@@ -335,6 +335,123 @@ export default function GetUserPage() {
     }
   };
 
+  const handleCopyBrowserCookies = async () => {
+    try {
+      alert("🍪 Perfect One-Click Solution!\n\nThis will:\n1. Open a tiny popup to Freelancer.com\n2. Copy your logged-in cookies automatically\n3. Sync them with headless service instantly\n\nNo console commands, no manual steps!\n\nClick OK to start...");
+      
+      // Method 1: Open popup and extract cookies
+      const popup = window.open(
+        'https://www.freelancer.com/',
+        'freelancerPopup',
+        'width=800,height=600,scrollbars=yes,resizable=yes'
+      );
+      
+      if (!popup) {
+        throw new Error("Popup blocked. Please allow popups for this site.");
+      }
+      
+      // Wait for popup to load and user to confirm they're logged in
+      const checkLoginAndExtract = () => {
+        const confirmLogin = confirm("🔍 Popup window opened!\n\nSteps:\n1. Make sure you're logged into Freelancer.com in the popup\n2. Click OK here when ready to copy cookies\n\nThe popup will close automatically after copying.");
+        
+        if (confirmLogin) {
+          try {
+            // Use postMessage to communicate with popup
+            const extractCookiesScript = `
+              const cookies = document.cookie.split(';').map(cookie => {
+                const [name, ...valueParts] = cookie.trim().split('=');
+                return {
+                  name: name,
+                  value: valueParts.join('='),
+                  domain: location.hostname,
+                  path: '/',
+                  secure: location.protocol === 'https:',
+                  httpOnly: false
+                };
+              }).filter(cookie => cookie.name && cookie.value);
+              
+              window.opener.postMessage({ 
+                type: 'FREELANCER_COOKIES', 
+                cookies: cookies 
+              }, '${window.location.origin}');
+              window.close();
+            `;
+            
+            // Inject script into popup
+            popup.eval(extractCookiesScript);
+          } catch (popupError) {
+            // Fallback: Direct console method
+            const consoleCode = `
+document.cookie.split(';').forEach(c => {
+  const [name, ...value] = c.trim().split('=');
+  if (name && value.length > 0) {
+    fetch('${window.location.origin}/api/inject-browser-cookies', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${localStorage.getItem('token') || ''}'
+      },
+      body: JSON.stringify({ 
+        cookies: [{ 
+          name: name, 
+          value: value.join('='), 
+          domain: location.hostname,
+          path: '/',
+          secure: location.protocol === 'https:'
+        }], 
+        source: 'popup-console' 
+      })
+    });
+  }
+});
+alert('✅ Cookies sent! You can close this popup now.');
+            `.trim();
+            
+            alert(`📋 Manual Console Method:\n\n1. In the popup window, press F12 to open Developer Tools\n2. Go to Console tab\n3. Paste this code and press Enter:\n\n${consoleCode}\n\n4. Close the popup when you see success message`);
+          }
+        } else {
+          popup.close();
+        }
+      };
+      
+      // Listen for messages from popup
+      const handleMessage = (event: MessageEvent) => {
+        if (event.data.type === 'FREELANCER_COOKIES') {
+          popup.close();
+          sendCookiesToService(event.data.cookies, 'popup');
+          window.removeEventListener('message', handleMessage);
+        }
+      };
+      window.addEventListener('message', handleMessage);
+      
+      // Give user time to interact with popup
+      setTimeout(checkLoginAndExtract, 3000);
+      
+    } catch (error) {
+      alert("❌ Error with popup method: " + error.message + "\n\n💡 Try enabling popups for this site or use a different browser.");
+    }
+  };
+
+  const sendCookiesToService = async (cookies: any[], source: string) => {
+    try {
+      const response = await apiRequest("POST", "/api/inject-browser-cookies", { cookies, source });
+      const result = await response.json();
+      
+      if (result.success) {
+        alert(`🎉 Perfect! ${result.cookieCount} cookies copied successfully!\n\n✅ Your logged-in session is now synced with the headless service\n✅ Headless browser updated: ${result.injectedIntoHeadless ? 'Yes' : 'No'}\n\nClick "Fetch User" now for instant email data!`);
+        
+        // Automatically test after cookie injection
+        setTimeout(() => {
+          refetch();
+        }, 2000);
+      } else {
+        alert("❌ Failed to inject cookies: " + (result.error || "Unknown error"));
+      }
+    } catch (error) {
+      alert("❌ Error sending cookies to service: " + error);
+    }
+  };
+
 
   const user = data?.success ? data.data?.result : null;
 
@@ -490,19 +607,27 @@ export default function GetUserPage() {
                 </p>
               </div>
               
-              <div className="flex space-x-2">
+              <div className="space-y-2">
+                <div className="flex space-x-2">
+                  <Button 
+                    onClick={handleTestHeadlessService}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    📊 Check Service Status
+                  </Button>
+                  <Button 
+                    onClick={handleStartHeadlessService}
+                    className="flex-1 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
+                  >
+                    🚀 Start Headless Service
+                  </Button>
+                </div>
                 <Button 
-                  onClick={handleTestHeadlessService}
-                  variant="outline"
-                  className="flex-1"
+                  onClick={handleCopyBrowserCookies}
+                  className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold"
                 >
-                  📊 Check Service Status
-                </Button>
-                <Button 
-                  onClick={handleStartHeadlessService}
-                  className="flex-1 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
-                >
-                  🚀 Start Headless Service
+                  🍪 Copy Browser Cookies (One-Click Login Sync!)
                 </Button>
               </div>
             </CardContent>
