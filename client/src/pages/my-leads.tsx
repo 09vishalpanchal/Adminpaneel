@@ -155,7 +155,7 @@ export default function MyLeads() {
 
     // Combine headers and rows
     const csvContent = [csvHeaders, ...csvRows]
-      .map(row => row.map(field => `"${(field || '').toString().replace(/"/g, '""')}"`).join(','))
+      .map(row => row.map((field: string | number) => `"${(field || '').toString().replace(/"/g, '""')}"`).join(','))
       .join('\n');
 
     // Create and download CSV file

@@ -371,6 +371,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // CSV Import endpoint for My Leads
+  app.post("/api/my-leads/import", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const userId = req.user!.id;
+      const { leads } = req.body;
+      
+      if (!Array.isArray(leads)) {
+        return res.status(400).json({ error: "Invalid data format. Expected array of leads." });
+      }
+
+      let imported = 0;
+      let skipped = 0;
+      const errors: string[] = [];
+
+      for (const leadData of leads) {
+        try {
+          // Validate the lead data using the schema
+          const validatedData = insertMyLeadSchema.parse(leadData);
+          await storage.createMyLead(validatedData, userId);
+          imported++;
+        } catch (error) {
+          skipped++;
+          if (leadData.name || leadData.email) {
+            errors.push(`Failed to import lead "${leadData.name || leadData.email}": ${error instanceof Error ? error.message : 'Unknown error'}`);
+          } else {
+            errors.push(`Failed to import lead at position ${imported + skipped}: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          }
+        }
+      }
+
+      res.json({
+        imported,
+        skipped,
+        total: leads.length,
+        errors: errors.slice(0, 10) // Limit to first 10 errors
+      });
+    } catch (error) {
+      console.error("Error importing CSV:", error);
+      res.status(500).json({ error: "Failed to import CSV data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
