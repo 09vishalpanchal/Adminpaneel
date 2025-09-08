@@ -757,33 +757,145 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simple Freelancer user API - returns a template for user to manually fetch
+  // Freelancer user API with direct data fetching
   app.post("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    const puppeteer = await import('puppeteer');
+    let browser;
+    
     try {
       const { userId } = req.params;
-      console.log(`Request for Freelancer user: ${userId}`);
+      console.log(`Fetching Freelancer user data: ${userId}`);
       
-      // Return the direct API URL for the user to access in their browser
+      // Launch browser with minimal configuration
+      browser = await puppeteer.default.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-web-security',
+          '--disable-features=VizDisplayCompositor'
+        ]
+      });
+      
+      const page = await browser.newPage();
+      
+      // Set user agent
+      await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+      
+      console.log('Navigating to Freelancer.com...');
+      
+      // Go to Freelancer login page first
+      await page.goto('https://www.freelancer.com/', { 
+        waitUntil: 'networkidle2',
+        timeout: 30000 
+      });
+      
+      // Wait a bit for the page to fully load
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Now try to access the API directly
       const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
       
-      res.json({
-        message: "Open this URL in your browser to get authenticated data",
-        apiUrl: apiUrl,
-        instructions: [
-          "1. Click the link below to open in new tab",
-          "2. Make sure you're logged in to Freelancer.com",
-          "3. Copy the JSON response from that page",
-          "4. Paste it back here"
-        ],
-        note: "This will include email data if you're properly authenticated"
+      console.log(`Requesting API: ${apiUrl}`);
+      
+      const response = await page.goto(apiUrl, {
+        waitUntil: 'networkidle2',
+        timeout: 30000
       });
       
-    } catch (error) {
-      console.error("Error handling freelancer user request:", error);
-      res.status(500).json({ 
-        error: "Failed to handle request", 
-        details: error instanceof Error ? error.message : String(error) 
+      if (!response) {
+        throw new Error('No response received from API');
+      }
+      
+      console.log(`API Response status: ${response.status()}`);
+      
+      if (response.status() !== 200) {
+        // If not authenticated, return instructions for manual access
+        return res.json({
+          error: "Authentication required",
+          message: "Please login to Freelancer.com first, then try again",
+          apiUrl: apiUrl,
+          instructions: [
+            "1. Open Freelancer.com in a new tab and login",
+            "2. Come back here and try fetching again",
+            "3. Or click the link below to access the API directly"
+          ],
+          note: "Make sure you're logged into Freelancer.com"
+        });
+      }
+      
+      // Extract JSON data from the page
+      const jsonData = await page.evaluate(() => {
+        const body = document.body;
+        if (body) {
+          const text = body.innerText || body.textContent || '';
+          try {
+            return JSON.parse(text);
+          } catch (e) {
+            return { 
+              error: 'Failed to parse JSON', 
+              content: text.substring(0, 500),
+              fullContent: text
+            };
+          }
+        }
+        return { error: 'No content found' };
       });
+      
+      console.log('Data extracted successfully');
+      
+      // Close browser before sending response
+      await browser.close();
+      browser = null;
+      
+      // Check if we got valid user data
+      if (jsonData && jsonData.result && jsonData.result.id) {
+        res.json({
+          success: true,
+          data: jsonData,
+          timestamp: new Date().toISOString(),
+          method: 'puppeteer-direct-fetch'
+        });
+      } else if (jsonData && jsonData.error) {
+        res.status(400).json({
+          error: "Failed to get user data",
+          details: jsonData.error,
+          content: jsonData.content,
+          apiUrl: apiUrl,
+          suggestion: "Try logging into Freelancer.com first"
+        });
+      } else {
+        res.json({
+          warning: "Partial data received",
+          data: jsonData,
+          apiUrl: apiUrl,
+          suggestion: "Data may be incomplete - check if logged in"
+        });
+      }
+      
+    } catch (error) {
+      console.error("Error fetching freelancer user:", error);
+      
+      const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${req.params.userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
+      
+      res.status(500).json({ 
+        error: "Failed to fetch user data automatically", 
+        details: error instanceof Error ? error.message : String(error),
+        fallback: {
+          message: "You can still get the data manually",
+          apiUrl: apiUrl,
+          instructions: [
+            "1. Make sure you're logged into Freelancer.com",
+            "2. Click the link below to open API in new tab",
+            "3. Copy the JSON response"
+          ]
+        }
+      });
+    } finally {
+      if (browser) {
+        await browser.close();
+      }
     }
   });
 

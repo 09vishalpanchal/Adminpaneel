@@ -91,7 +91,7 @@ export default function GetUserPage() {
     checkFreelancerAuth();
   }, []);
 
-  // Get the API URL for manual access
+  // Fetch user data automatically
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["/api/freelancer-user", userId],
     queryFn: async () => {
@@ -116,7 +116,7 @@ export default function GetUserPage() {
     }
   };
 
-  const user = data?.result?.users?.[userId];
+  const user = data?.success ? data.data?.result : null;
 
   return (
     <AdminLayout>
@@ -209,8 +209,33 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* API URL Response */}
-        {data && !data.result && data.apiUrl && (
+        {/* Success - Auto-fetched Data */}
+        {data?.success && data.data && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-green-600">✅ Data Retrieved Successfully</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-green-50 border border-green-200 rounded p-3 mb-4">
+                <p className="text-green-800 text-sm">
+                  User data was automatically fetched from Freelancer API!
+                </p>
+                <p className="text-green-700 text-xs mt-1">
+                  Method: {data.method} • Time: {new Date(data.timestamp).toLocaleTimeString()}
+                </p>
+              </div>
+              <Button 
+                onClick={() => setParsedData(data.data)}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                View Formatted Data
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Fallback - Manual API URL */}
+        {data && !data.success && data.apiUrl && (
           <Card>
             <CardHeader>
               <CardTitle>Get Authenticated Data</CardTitle>
