@@ -69,6 +69,7 @@ export default function GetUserPage() {
   const [autoLogin, setAutoLogin] = useState(false);
   const [jsonInput, setJsonInput] = useState("");
   const [parsedData, setParsedData] = useState<any>(null);
+  const [cookieInput, setCookieInput] = useState("");
 
   // Auto-fetch cookies when component loads
   useEffect(() => {
@@ -113,6 +114,25 @@ export default function GetUserPage() {
       setJsonInput("");
     } catch (error) {
       alert("Invalid JSON format. Please check and try again.");
+    }
+  };
+
+  const handleFetchWithCookies = async () => {
+    try {
+      const response = await apiRequest("POST", `/api/freelancer-user/${userId}`, {
+        cookies: cookieInput,
+        useSession: true
+      });
+      const result = await response.json();
+      
+      if (result.success) {
+        setParsedData(result.data);
+        setCookieInput("");
+      } else {
+        alert("Failed to fetch with cookies: " + (result.error || "Unknown error"));
+      }
+    } catch (error) {
+      alert("Error fetching with cookies: " + error);
     }
   };
 
@@ -229,6 +249,46 @@ export default function GetUserPage() {
                 className="bg-green-600 hover:bg-green-700"
               >
                 View Formatted Data
+              </Button>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Cookie Input for Authentication */}
+        {data && !data.success && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Authentication Required</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
+                <p className="text-yellow-800 text-sm mb-2">
+                  To get email data, we need your Freelancer.com session cookies.
+                </p>
+                <div className="text-xs text-yellow-700 space-y-1">
+                  <p>1. Open Freelancer.com in a new tab and make sure you're logged in</p>
+                  <p>2. Press F12 to open Developer Tools</p>
+                  <p>3. Go to Application tab → Cookies → freelancer.com</p>
+                  <p>4. Copy all cookie values and paste below</p>
+                </div>
+              </div>
+              
+              <div>
+                <label className="text-sm font-medium">Freelancer.com Cookies:</label>
+                <textarea
+                  className="w-full h-24 p-2 border rounded-md font-mono text-xs mt-1"
+                  placeholder="Paste your Freelancer.com cookies here..."
+                  value={cookieInput}
+                  onChange={(e) => setCookieInput(e.target.value)}
+                />
+              </div>
+              
+              <Button 
+                onClick={handleFetchWithCookies}
+                disabled={!cookieInput.trim()}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                Fetch User with Your Session
               </Button>
             </CardContent>
           </Card>

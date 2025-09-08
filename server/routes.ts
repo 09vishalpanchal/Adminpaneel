@@ -764,7 +764,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     try {
       const { userId } = req.params;
-      console.log(`Fetching Freelancer user data: ${userId}`);
+      const { cookies, useSession } = req.body;
+      console.log(`Fetching Freelancer user data: ${userId} ${useSession ? 'with user session' : 'automated'}`);
       
       // Launch browser with minimal configuration
       browser = await puppeteer.default.launch({
@@ -783,16 +784,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set user agent
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
       
-      console.log('Navigating to Freelancer.com...');
-      
-      // Go to Freelancer login page first
-      await page.goto('https://www.freelancer.com/', { 
-        waitUntil: 'networkidle2',
-        timeout: 30000 
-      });
-      
-      // Wait a bit for the page to fully load
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // If user provided cookies, set them first
+      if (cookies && useSession) {
+        console.log('Setting user session cookies...');
+        
+        // Parse cookies from string format
+        const cookieLines = cookies.split('\n').filter(line => line.trim());
+        for (const line of cookieLines) {
+          try {
+            const [name, ...valueParts] = line.trim().split('\t');
+            const value = valueParts[valueParts.length - 1] || '';
+            
+            if (name && value) {
+              await page.setCookie({
+                name: name,
+                value: value,
+                domain: '.freelancer.com',
+                path: '/',
+                httpOnly: false,
+                secure: true
+              });
+            }
+          } catch (cookieError) {
+            console.log('Failed to set cookie:', line, cookieError);
+          }
+        }
+        
+        console.log(`Set ${cookieLines.length} cookies from user session`);
+      } else {
+        console.log('Using automated session...');
+        
+        // Go to Freelancer login page first for automated session
+        await page.goto('https://www.freelancer.com/', { 
+          waitUntil: 'networkidle2',
+          timeout: 30000 
+        });
+        
+        // Wait a bit for the page to fully load
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
       
       // Now try to access the API directly
       const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
