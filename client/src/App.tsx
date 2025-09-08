@@ -17,6 +17,7 @@ import ProjectLeadsPage from "@/adminpanel/pages/project-leads";
 import MyLeadsPage from "@/adminpanel/pages/my-leads";
 import SettingsPage from "@/adminpanel/pages/settings";
 import FlClientsPage from "@/adminpanel/pages/fl-clients";
+import GetUserPage from "@/adminpanel/pages/get-user";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -79,6 +80,11 @@ function Router() {
       <Route path="/admin/settings/fl-clients">
         <ProtectedRoute>
           <FlClientsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/admin/get-user">
+        <ProtectedRoute>
+          <GetUserPage />
         </ProtectedRoute>
       </Route>
       

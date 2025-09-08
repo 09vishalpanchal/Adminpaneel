@@ -6,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ChangePasswordModal } from "./change-password-modal";
 import { ThemeToggle } from "./ThemeToggle";
-import { Shield, Home, Users, Settings, FileText, ChevronLeft, User, Key, LogOut, Search, Bookmark, UserCheck, Sparkles } from "lucide-react";
+import { Shield, Home, Users, Settings, FileText, ChevronLeft, User, Key, LogOut, Search, Bookmark, UserCheck, Sparkles, UserSearch } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminLayoutProps {
@@ -34,6 +34,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     { icon: Search, label: "Explore FL", href: "/admin/explore-fl", active: location === "/admin/explore-fl" },
     { icon: Bookmark, label: "Project Leads", href: "/admin/project-leads", active: location === "/admin/project-leads" },
     { icon: UserCheck, label: "My Leads", href: "/admin/my-leads", active: location === "/admin/my-leads" },
+    { icon: UserSearch, label: "Get User", href: "/admin/get-user", active: location === "/admin/get-user" },
     { icon: Settings, label: "Settings", href: "/admin/settings", active: location === "/admin/settings" },
   ];
 
