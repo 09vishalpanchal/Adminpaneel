@@ -491,6 +491,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Freelancer Self API endpoint
+  app.get("/api/freelancer-self", async (req, res) => {
+    try {
+      const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
+      
+      const response = await fetch(apiUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Freelancer Self API returned ${response.status}`);
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Error calling Freelancer Self API:", error);
+      res.status(500).json({ error: "Failed to fetch Freelancer self data" });
+    }
+  });
+
   // Gmail OAuth endpoints for visitor authentication (will be enabled when credentials are provided)
   app.get("/api/auth/google", async (req, res) => {
     try {

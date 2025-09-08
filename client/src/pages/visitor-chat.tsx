@@ -34,6 +34,9 @@ export default function VisitorChat() {
   const [freelancerData, setFreelancerData] = useState<any>(null);
   const [isLoadingFreelancer, setIsLoadingFreelancer] = useState(false);
   const [freelancerError, setFreelancerError] = useState<string | null>(null);
+  const [freelancerSelfData, setFreelancerSelfData] = useState<any>(null);
+  const [isLoadingFreelancerSelf, setIsLoadingFreelancerSelf] = useState(false);
+  const [freelancerSelfError, setFreelancerSelfError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -256,10 +259,29 @@ export default function VisitorChat() {
     }
   };
 
+  // Fetch Freelancer self data
+  const fetchFreelancerSelfData = async () => {
+    setIsLoadingFreelancerSelf(true);
+    setFreelancerSelfError(null);
+    try {
+      const response = await fetch('/api/freelancer-self');
+      if (!response.ok) {
+        throw new Error('Failed to fetch self data');
+      }
+      const data = await response.json();
+      setFreelancerSelfData(data);
+    } catch (error) {
+      setFreelancerSelfError(error instanceof Error ? error.message : 'Unknown error');
+    } finally {
+      setIsLoadingFreelancerSelf(false);
+    }
+  };
+
   // Initialize on mount
   useEffect(() => {
     initializeVisitor();
     fetchFreelancerData();
+    fetchFreelancerSelfData();
 
     // Cleanup on unmount
     return () => {
@@ -371,6 +393,68 @@ export default function VisitorChat() {
                             </div>
                           </div>
                         ))}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Freelancer Self API Response Section */}
+          <div className="mt-16">
+            <Card className="max-w-4xl mx-auto p-8 border-0 shadow-xl">
+              <CardHeader>
+                <CardTitle className="text-2xl bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent text-center">
+                  Freelancer Self API Response
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isLoadingFreelancerSelf ? (
+                  <div className="text-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto"></div>
+                    <p className="mt-4 text-gray-600 dark:text-gray-300">Loading self data...</p>
+                  </div>
+                ) : freelancerSelfError ? (
+                  <div className="text-center py-8">
+                    <p className="text-red-600 dark:text-red-400">Error: {freelancerSelfError}</p>
+                    <Button 
+                      onClick={fetchFreelancerSelfData} 
+                      className="mt-4"
+                      data-testid="button-retry-self-api"
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : freelancerSelfData ? (
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                      <h3 className="font-semibold mb-2">Raw Self API Response:</h3>
+                      <pre className="text-sm overflow-auto max-h-96 bg-white dark:bg-gray-900 p-4 rounded border">
+                        {JSON.stringify(freelancerSelfData, null, 2)}
+                      </pre>
+                    </div>
+                    {freelancerSelfData.result && (
+                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                        <h4 className="font-semibold text-lg mb-2">
+                          Self User Information
+                        </h4>
+                        <div className="grid md:grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <p><strong>User ID:</strong> {freelancerSelfData.result.id}</p>
+                            <p><strong>Username:</strong> {freelancerSelfData.result.username}</p>
+                            <p><strong>Email:</strong> {freelancerSelfData.result.email || 'Not provided'}</p>
+                            <p><strong>Display Name:</strong> {freelancerSelfData.result.display_name || 'Not set'}</p>
+                            <p><strong>Status:</strong> {freelancerSelfData.result.status?.online ? 'Online' : 'Offline'}</p>
+                          </div>
+                          <div>
+                            <p><strong>Country:</strong> {freelancerSelfData.result.location?.country?.name}</p>
+                            <p><strong>Timezone:</strong> {freelancerSelfData.result.timezone?.name}</p>
+                            <p><strong>Phone:</strong> {freelancerSelfData.result.phone_number || 'Not provided'}</p>
+                            <p><strong>Marketing Mobile:</strong> {freelancerSelfData.result.marketing_mobile_number || 'Not provided'}</p>
+                            <p><strong>Member Since:</strong> {freelancerSelfData.result.registration_date ? new Date(freelancerSelfData.result.registration_date * 1000).toLocaleDateString() : 'N/A'}</p>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
