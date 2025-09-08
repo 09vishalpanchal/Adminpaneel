@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { AdminLayout } from "@/components/admin-layout";
+import { AdminLayout } from "@/adminpanel/components/admin-layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users } from "lucide-react";
 
@@ -17,7 +17,7 @@ export default function SettingsPage() {
         {/* Settings Menu */}
         <div className="grid gap-4 md:grid-cols-2">
           {/* FL Clients Card */}
-          <Link href="/settings/fl-clients">
+          <Link href="/admin/settings/fl-clients">
             <Card className="cursor-pointer hover:bg-muted/50 transition-colors" data-testid="card-fl-clients">
               <CardHeader>
                 <div className="flex items-center gap-3">

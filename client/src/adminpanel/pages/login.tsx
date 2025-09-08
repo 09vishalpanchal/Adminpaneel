@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Shield, Eye, EyeOff, Loader2, Sparkles } from "lucide-react";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { ThemeToggle } from "@/adminpanel/components/ThemeToggle";
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
@@ -27,14 +27,14 @@ export default function LoginPage() {
 
   // Redirect if already authenticated
   if (user) {
-    setLocation("/dashboard");
+    setLocation("/admin/dashboard");
     return null;
   }
 
   const onSubmit = async (data: LoginInput) => {
     try {
       await login(data.username, data.password);
-      setLocation("/dashboard");
+      setLocation("/admin/dashboard");
     } catch (error) {
       // Error handling is done in the useAuth hook
     }

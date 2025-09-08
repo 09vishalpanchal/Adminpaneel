@@ -1,5 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
-import { AdminLayout } from "@/components/admin-layout";
+import { AdminLayout } from "@/adminpanel/components/admin-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users, Activity, Heart, Server, User, CheckCircle, AlertTriangle } from "lucide-react";
 

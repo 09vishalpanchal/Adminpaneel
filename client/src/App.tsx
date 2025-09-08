@@ -5,13 +5,18 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import LoginPage from "@/pages/login";
-import DashboardPage from "@/pages/dashboard";
-import ExploreFlPage from "@/pages/explore-fl";
-import ProjectLeadsPage from "@/pages/project-leads";
-import MyLeadsPage from "@/pages/my-leads";
-import SettingsPage from "@/pages/settings";
-import FlClientsPage from "@/pages/fl-clients";
+
+// Landing page
+import LandingPage from "@/pages/landing";
+
+// Admin pages
+import LoginPage from "@/adminpanel/pages/login";
+import DashboardPage from "@/adminpanel/pages/dashboard";
+import ExploreFlPage from "@/adminpanel/pages/explore-fl";
+import ProjectLeadsPage from "@/adminpanel/pages/project-leads";
+import MyLeadsPage from "@/adminpanel/pages/my-leads";
+import SettingsPage from "@/adminpanel/pages/settings";
+import FlClientsPage from "@/adminpanel/pages/fl-clients";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -26,7 +31,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) {
-    return <Redirect to="/login" />;
+    return <Redirect to="/admin/login" />;
   }
 
   return <>{children}</>;
@@ -37,42 +42,69 @@ function Router() {
 
   return (
     <Switch>
-      <Route path="/login">
-        {user ? <Redirect to="/dashboard" /> : <LoginPage />}
+      {/* Landing page */}
+      <Route path="/">
+        <LandingPage />
       </Route>
-      <Route path="/dashboard">
+      
+      {/* Admin routes */}
+      <Route path="/admin/login">
+        {user ? <Redirect to="/admin/dashboard" /> : <LoginPage />}
+      </Route>
+      <Route path="/admin/dashboard">
         <ProtectedRoute>
           <DashboardPage />
         </ProtectedRoute>
       </Route>
-      <Route path="/explore-fl">
+      <Route path="/admin/explore-fl">
         <ProtectedRoute>
           <ExploreFlPage />
         </ProtectedRoute>
       </Route>
-      <Route path="/project-leads">
+      <Route path="/admin/project-leads">
         <ProtectedRoute>
           <ProjectLeadsPage />
         </ProtectedRoute>
       </Route>
-      <Route path="/my-leads">
+      <Route path="/admin/my-leads">
         <ProtectedRoute>
           <MyLeadsPage />
         </ProtectedRoute>
       </Route>
-      <Route path="/settings">
+      <Route path="/admin/settings">
         <ProtectedRoute>
           <SettingsPage />
         </ProtectedRoute>
       </Route>
-      <Route path="/settings/fl-clients">
+      <Route path="/admin/settings/fl-clients">
         <ProtectedRoute>
           <FlClientsPage />
         </ProtectedRoute>
       </Route>
-      <Route path="/">
-        {user ? <Redirect to="/dashboard" /> : <Redirect to="/login" />}
+      
+      {/* Legacy redirects for old admin routes */}
+      <Route path="/login">
+        <Redirect to="/admin/login" />
       </Route>
+      <Route path="/dashboard">
+        <Redirect to="/admin/dashboard" />
+      </Route>
+      <Route path="/explore-fl">
+        <Redirect to="/admin/explore-fl" />
+      </Route>
+      <Route path="/project-leads">
+        <Redirect to="/admin/project-leads" />
+      </Route>
+      <Route path="/my-leads">
+        <Redirect to="/admin/my-leads" />
+      </Route>
+      <Route path="/settings">
+        <Redirect to="/admin/settings" />
+      </Route>
+      <Route path="/settings/fl-clients">
+        <Redirect to="/admin/settings/fl-clients" />
+      </Route>
+      
       <Route component={NotFound} />
     </Switch>
   );

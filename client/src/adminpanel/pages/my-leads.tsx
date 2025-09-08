@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp, X, Download, Upload } from "lucide-react";
 import type { MyLead } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
-import { AdminLayout } from "@/components/admin-layout";
+import { AdminLayout } from "@/adminpanel/components/admin-layout";
 
 const LEAD_STATUSES = ['New', 'Reached', 'Not Reached', 'Connected', 'Cancelled', 'Converted', 'Callback'];
 const LEAD_SOURCES = ['Manual', 'Freelance', 'Referral', 'Website', 'Social Media', 'Other'];
