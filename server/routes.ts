@@ -935,6 +935,124 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Cookie extraction endpoint - receives cookies from popup redirect
+  app.get("/api/extract-freelancer-cookies", (req, res) => {
+    // Extract cookies from the request headers
+    const cookieHeader = req.headers.cookie;
+    
+    if (cookieHeader) {
+      const cookies = cookieHeader.split(';').map(cookie => {
+        const [name, ...valueParts] = cookie.trim().split('=');
+        return {
+          name: name,
+          value: valueParts.join('='),
+          domain: '.freelancer.com'
+        };
+      }).filter(cookie => cookie.name && cookie.value);
+      
+      // Store the cookies temporarily with a session ID
+      const sessionId = Math.random().toString(36).substring(2);
+      const tempStorage = {
+        cookies: cookies,
+        timestamp: Date.now(),
+        sessionId: sessionId
+      };
+      
+      // Store in a temporary in-memory storage (you might want to use Redis in production)
+      (global as any).tempCookieStorage = (global as any).tempCookieStorage || {};
+      (global as any).tempCookieStorage[sessionId] = tempStorage;
+      
+      // Return a page that closes the popup and sends data back to parent
+      res.send(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Cookie Extraction Complete</title>
+          <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }
+            .success { color: green; font-size: 18px; }
+          </style>
+        </head>
+        <body>
+          <div class="success">
+            ✅ Cookies extracted successfully!<br>
+            Found ${cookies.length} cookies<br>
+            Closing popup...
+          </div>
+          <script>
+            try {
+              window.opener.postMessage({
+                type: 'FREELANCER_COOKIES_EXTRACTED',
+                sessionId: '${sessionId}',
+                cookieCount: ${cookies.length}
+              }, window.location.origin);
+              setTimeout(() => window.close(), 2000);
+            } catch (e) {
+              console.log('Could not communicate with parent window');
+              setTimeout(() => window.close(), 3000);
+            }
+          </script>
+        </body>
+        </html>
+      `);
+    } else {
+      res.send(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Cookie Extraction Failed</title>
+          <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 50px; }
+            .error { color: red; font-size: 18px; }
+          </style>
+        </head>
+        <body>
+          <div class="error">
+            ❌ No cookies found!<br>
+            Please make sure you're logged into Freelancer.com<br>
+            Closing popup...
+          </div>
+          <script>
+            try {
+              window.opener.postMessage({
+                type: 'FREELANCER_COOKIES_FAILED'
+              }, window.location.origin);
+              setTimeout(() => window.close(), 3000);
+            } catch (e) {
+              setTimeout(() => window.close(), 4000);
+            }
+          </script>
+        </body>
+        </html>
+      `);
+    }
+  });
+
+  // Endpoint to retrieve extracted cookies by session ID
+  app.get("/api/get-extracted-cookies/:sessionId", authenticateToken, (req, res) => {
+    const { sessionId } = req.params;
+    const tempStorage = (global as any).tempCookieStorage?.[sessionId];
+    
+    if (tempStorage) {
+      // Check if the session is not too old (5 minutes max)
+      const now = Date.now();
+      if (now - tempStorage.timestamp < 5 * 60 * 1000) {
+        // Clean up the temporary storage
+        delete (global as any).tempCookieStorage[sessionId];
+        
+        res.json({
+          success: true,
+          cookies: tempStorage.cookies,
+          cookieCount: tempStorage.cookies.length
+        });
+      } else {
+        res.status(400).json({ error: "Session expired" });
+      }
+    } else {
+      res.status(404).json({ error: "Session not found" });
+    }
+  });
+
   // Endpoint to check session status
   app.get("/api/freelancer-session-status", authenticateToken, async (req: AuthenticatedRequest, res) => {
     const now = Date.now();
