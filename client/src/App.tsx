@@ -12,6 +12,8 @@ import ProjectLeadsPage from "@/pages/project-leads";
 import MyLeadsPage from "@/pages/my-leads";
 import SettingsPage from "@/pages/settings";
 import FlClientsPage from "@/pages/fl-clients";
+import VisitorChatPage from "@/pages/visitor-chat";
+import VisitorsPage from "@/pages/visitors";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -37,6 +39,9 @@ function Router() {
 
   return (
     <Switch>
+      <Route path="/chat">
+        <VisitorChatPage />
+      </Route>
       <Route path="/login">
         {user ? <Redirect to="/dashboard" /> : <LoginPage />}
       </Route>
@@ -68,6 +73,11 @@ function Router() {
       <Route path="/settings/fl-clients">
         <ProtectedRoute>
           <FlClientsPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/visitors">
+        <ProtectedRoute>
+          <VisitorsPage />
         </ProtectedRoute>
       </Route>
       <Route path="/">

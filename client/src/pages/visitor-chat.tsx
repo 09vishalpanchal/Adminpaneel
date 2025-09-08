@@ -1,0 +1,345 @@
+import { useState, useEffect, useRef } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { MessageCircle, Send, Minimize2, X } from 'lucide-react';
+import type { ChatMessage, Visitor } from '@shared/schema';
+
+interface DetectedInfo {
+  ip: string;
+  userAgent: string;
+  location?: {
+    city?: string;
+    country?: string;
+    region?: string;
+  };
+  device?: {
+    browser?: string;
+    os?: string;
+    type?: string;
+  };
+}
+
+export default function VisitorChat() {
+  const [isMinimized, setIsMinimized] = useState(true);
+  const [isConnected, setIsConnected] = useState(false);
+  const [visitor, setVisitor] = useState<Visitor | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [detectedInfo, setDetectedInfo] = useState<DetectedInfo | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Detect visitor information
+  const detectVisitorInfo = async (): Promise<DetectedInfo> => {
+    const userAgent = navigator.userAgent;
+    
+    // Basic device detection
+    const device = {
+      browser: userAgent.includes('Chrome') ? 'Chrome' : 
+               userAgent.includes('Firefox') ? 'Firefox' : 
+               userAgent.includes('Safari') ? 'Safari' : 'Unknown',
+      os: userAgent.includes('Windows') ? 'Windows' : 
+          userAgent.includes('Mac') ? 'macOS' : 
+          userAgent.includes('Linux') ? 'Linux' : 
+          userAgent.includes('Android') ? 'Android' : 
+          userAgent.includes('iOS') ? 'iOS' : 'Unknown',
+      type: /Mobile|Android|iPhone|iPad/.test(userAgent) ? 'Mobile' : 'Desktop'
+    };
+
+    try {
+      // Try to get IP and location from a service
+      const response = await fetch('https://ipapi.co/json/');
+      const locationData = await response.json();
+      
+      return {
+        ip: locationData.ip || 'Unknown',
+        userAgent,
+        location: {
+          city: locationData.city,
+          country: locationData.country_name,
+          region: locationData.region
+        },
+        device
+      };
+    } catch (error) {
+      console.error('Failed to detect location:', error);
+      return {
+        ip: 'Unknown',
+        userAgent,
+        device
+      };
+    }
+  };
+
+  // Register visitor and establish connection
+  const initializeVisitor = async () => {
+    try {
+      const info = await detectVisitorInfo();
+      setDetectedInfo(info);
+
+      // Create visitor record
+      const response = await fetch('/api/visitors', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ipAddress: info.ip,
+          userAgent: info.userAgent,
+          location: info.location,
+          deviceInfo: info.device,
+          status: 'online'
+        }),
+      });
+
+      if (response.ok) {
+        const visitorData = await response.json();
+        setVisitor(visitorData);
+
+        // Establish WebSocket connection
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${protocol}//${window.location.host}/ws?type=visitor&visitorId=${visitorData.id}`;
+        
+        const ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
+
+        ws.onopen = () => {
+          setIsConnected(true);
+          console.log('Connected to chat');
+        };
+
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          if (data.type === 'message') {
+            setMessages(prev => [...prev, data.data]);
+            // Show chat window when admin sends a message
+            if (data.data.senderType === 'admin') {
+              setIsMinimized(false);
+            }
+          }
+        };
+
+        ws.onclose = () => {
+          setIsConnected(false);
+          console.log('Disconnected from chat');
+        };
+
+        ws.onerror = (error) => {
+          console.error('WebSocket error:', error);
+          setIsConnected(false);
+        };
+      }
+    } catch (error) {
+      console.error('Failed to initialize visitor:', error);
+    }
+  };
+
+  // Send message
+  const sendMessage = () => {
+    if (!newMessage.trim() || !wsRef.current || !visitor) return;
+
+    const messageData = {
+      type: 'chat_message',
+      content: newMessage.trim()
+    };
+
+    wsRef.current.send(JSON.stringify(messageData));
+    
+    // Add message to local state
+    const message: ChatMessage = {
+      id: Date.now().toString(), // Temporary ID
+      visitorId: visitor.id,
+      message: newMessage.trim(),
+      senderType: 'visitor',
+      senderUserId: null,
+      isRead: false,
+      readAt: null,
+      createdAt: new Date(),
+    };
+    
+    setMessages(prev => [...prev, message]);
+    setNewMessage('');
+  };
+
+  // Handle keyboard events
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  // Scroll to bottom when new messages arrive
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // Initialize on mount
+  useEffect(() => {
+    initializeVisitor();
+
+    // Cleanup on unmount
+    return () => {
+      if (wsRef.current) {
+        wsRef.current.close();
+      }
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-purple-900">
+      {/* Landing Page Content */}
+      <div className="container mx-auto px-4 py-12">
+        <div className="text-center max-w-4xl mx-auto">
+          <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-6">
+            Freelancer Project Management
+          </h1>
+          <p className="text-xl text-gray-600 dark:text-gray-300 mb-8">
+            Professional lead tracking and project management for freelancers and agencies
+          </p>
+          
+          <div className="grid md:grid-cols-3 gap-8 mt-16">
+            <Card className="p-6 border-0 shadow-lg hover:shadow-xl transition-shadow">
+              <CardHeader>
+                <CardTitle className="text-blue-600">Project Tracking</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Track and manage projects from Freelancer.com and other platforms
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card className="p-6 border-0 shadow-lg hover:shadow-xl transition-shadow">
+              <CardHeader>
+                <CardTitle className="text-purple-600">Lead Management</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Organize client information and track lead status through your pipeline
+                </p>
+              </CardContent>
+            </Card>
+            
+            <Card className="p-6 border-0 shadow-lg hover:shadow-xl transition-shadow">
+              <CardHeader>
+                <CardTitle className="text-green-600">Real-time Chat</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-gray-600 dark:text-gray-300">
+                  Connect with our team instantly for support and consultation
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+
+      {/* Chat Widget */}
+      <div className="fixed bottom-4 right-4 z-50">
+        {isMinimized ? (
+          <Button
+            data-testid="button-open-chat"
+            onClick={() => setIsMinimized(false)}
+            className="h-14 w-14 rounded-full bg-blue-600 hover:bg-blue-700 shadow-lg"
+          >
+            <MessageCircle className="h-6 w-6" />
+          </Button>
+        ) : (
+          <Card className="w-80 h-96 shadow-xl border-0">
+            <CardHeader className="bg-blue-600 text-white p-4 rounded-t-lg">
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-sm font-medium">
+                  Chat Support
+                  {isConnected && (
+                    <span className="ml-2 text-xs bg-green-500 px-2 py-1 rounded-full">
+                      Online
+                    </span>
+                  )}
+                </CardTitle>
+                <div className="flex gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsMinimized(true)}
+                    className="h-6 w-6 p-0 hover:bg-blue-700"
+                    data-testid="button-minimize-chat"
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            
+            <CardContent className="p-0 flex flex-col h-80">
+              {/* Messages */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {messages.length === 0 ? (
+                  <div className="text-center text-gray-500 text-sm">
+                    <MessageCircle className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p>Welcome! Send a message to start chatting with our team.</p>
+                  </div>
+                ) : (
+                  messages.map((message) => (
+                    <div
+                      key={message.id}
+                      className={`flex ${
+                        message.senderType === 'visitor' ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      <div
+                        className={`max-w-xs p-3 rounded-lg text-sm ${
+                          message.senderType === 'visitor'
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-gray-100'
+                        }`}
+                        data-testid={`message-${message.senderType}`}
+                      >
+                        {message.message}
+                      </div>
+                    </div>
+                  ))
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+              
+              {/* Message Input */}
+              <div className="border-t p-4">
+                <div className="flex gap-2">
+                  <Input
+                    data-testid="input-message"
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    placeholder="Type your message..."
+                    disabled={!isConnected}
+                    className="flex-1"
+                  />
+                  <Button
+                    data-testid="button-send-message"
+                    onClick={sendMessage}
+                    disabled={!newMessage.trim() || !isConnected}
+                    size="sm"
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Debug Info (only in development) */}
+      {import.meta.env.DEV && detectedInfo && (
+        <div className="fixed bottom-4 left-4 bg-black text-white text-xs p-2 rounded max-w-xs">
+          <p>IP: {detectedInfo.ip}</p>
+          <p>Device: {detectedInfo.device?.type} - {detectedInfo.device?.browser}</p>
+          <p>Location: {detectedInfo.location?.city}, {detectedInfo.location?.country}</p>
+          {visitor && <p>Visitor ID: {visitor.id}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
