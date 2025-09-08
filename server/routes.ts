@@ -506,18 +506,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       });
       
-      console.log('Response status:', response.status);
-      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      console.log('Freelancer Self API - Response status:', response.status);
+      console.log('Freelancer Self API - Response headers:', Object.fromEntries(response.headers.entries()));
       
       if (!response.ok) {
+        console.log('Freelancer Self API - Error response:', response.status, response.statusText);
         throw new Error(`Freelancer Self API returned ${response.status}: ${response.statusText}`);
       }
       
       const contentType = response.headers.get('content-type');
       const text = await response.text();
       
-      console.log('Response content-type:', contentType);
-      console.log('Response text preview:', text.substring(0, 300));
+      console.log('Freelancer Self API - Content-type:', contentType);
+      console.log('Freelancer Self API - Response preview:', text.substring(0, 500));
+      console.log('Freelancer Self API - Response length:', text.length);
       
       // Try to parse as JSON
       try {
