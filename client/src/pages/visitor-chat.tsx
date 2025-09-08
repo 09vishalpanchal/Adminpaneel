@@ -29,6 +29,8 @@ export default function VisitorChat() {
   const [newMessage, setNewMessage] = useState('');
   const [detectedInfo, setDetectedInfo] = useState<DetectedInfo | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -186,6 +188,33 @@ export default function VisitorChat() {
     window.location.href = authUrl;
   };
 
+  // Handle email submission
+  const handleEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!visitor || !emailInput.trim()) return;
+
+    setIsSubmittingEmail(true);
+    try {
+      const response = await fetch(`/api/visitors/${visitor.id}/email`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: emailInput.trim() }),
+      });
+
+      if (response.ok) {
+        const updatedVisitor = await response.json();
+        setVisitor(updatedVisitor);
+        setEmailInput('');
+      }
+    } catch (error) {
+      console.error('Failed to save email:', error);
+    } finally {
+      setIsSubmittingEmail(false);
+    }
+  };
+
   // Check for authentication result in URL
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -275,24 +304,35 @@ export default function VisitorChat() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-gray-600 dark:text-gray-300">
-                  Sign in with Gmail to receive personalized support and updates
+                  Share your email to receive personalized support and updates
                 </p>
-                {visitor && !visitor.isAuthenticated ? (
-                  <Button
-                    onClick={handleGmailLogin}
-                    disabled={isAuthenticating}
-                    className="w-full bg-red-600 hover:bg-red-700 text-white"
-                    data-testid="button-gmail-login"
-                  >
-                    <Mail className="w-4 h-4 mr-2" />
-                    {isAuthenticating ? 'Connecting...' : 'Continue with Gmail'}
-                  </Button>
-                ) : visitor && visitor.isAuthenticated ? (
+                {visitor && visitor.email ? (
                   <div className="flex items-center justify-center space-x-2">
                     <Badge variant="secondary" className="bg-green-100 text-green-800">
-                      ✓ Signed in as {visitor.email}
+                      ✓ {visitor.email}
                     </Badge>
                   </div>
+                ) : visitor ? (
+                  <form onSubmit={handleEmailSubmit} className="space-y-3">
+                    <Input
+                      type="email"
+                      placeholder="Enter your email address"
+                      value={emailInput}
+                      onChange={(e) => setEmailInput(e.target.value)}
+                      required
+                      data-testid="input-visitor-email"
+                      className="w-full"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={!emailInput.trim() || isSubmittingEmail}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                      data-testid="button-submit-email"
+                    >
+                      <Mail className="w-4 h-4 mr-2" />
+                      {isSubmittingEmail ? 'Saving...' : 'Share Email'}
+                    </Button>
+                  </form>
                 ) : (
                   <p className="text-sm text-gray-500">Starting chat...</p>
                 )}
@@ -323,9 +363,9 @@ export default function VisitorChat() {
                       Online
                     </span>
                   )}
-                  {visitor && visitor.isAuthenticated && (
+                  {visitor && visitor.email && (
                     <div className="text-xs font-normal mt-1 text-blue-100">
-                      Signed in as {visitor.name || visitor.email}
+                      {visitor.email}
                     </div>
                   )}
                 </CardTitle>
