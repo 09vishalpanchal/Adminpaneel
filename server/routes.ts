@@ -757,71 +757,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Freelancer user API with direct data fetching
+  // Global browser instance for persistent sessions
+  let globalBrowser: any = null;
+  let globalPage: any = null;
+  let sessionEstablished = false;
+
+  // Freelancer user API with persistent browser session
   app.post("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
     const puppeteer = await import('puppeteer');
-    let browser;
     
     try {
       const { userId } = req.params;
-      const { cookies, useSession } = req.body;
-      console.log(`Fetching Freelancer user data: ${userId} ${useSession ? 'with user session' : 'automated'}`);
+      console.log(`Fetching Freelancer user data: ${userId} using persistent session`);
       
-      // Launch browser with minimal configuration
-      browser = await puppeteer.default.launch({
-        headless: true,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-web-security',
-          '--disable-features=VizDisplayCompositor'
-        ]
-      });
-      
-      const page = await browser.newPage();
-      
-      // Set user agent
-      await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
-      
-      // If user provided cookies, set them first
-      if (cookies && useSession) {
-        console.log('Setting user session cookies...');
+      // Initialize global browser if not exists
+      if (!globalBrowser || !globalPage) {
+        console.log('Initializing persistent browser session...');
         
-        // Parse cookies from string format
-        const cookieLines = cookies.split('\n').filter(line => line.trim());
-        for (const line of cookieLines) {
-          try {
-            const [name, ...valueParts] = line.trim().split('\t');
-            const value = valueParts[valueParts.length - 1] || '';
-            
-            if (name && value) {
-              await page.setCookie({
-                name: name,
-                value: value,
-                domain: '.freelancer.com',
-                path: '/',
-                httpOnly: false,
-                secure: true
-              });
-            }
-          } catch (cookieError) {
-            console.log('Failed to set cookie:', line, cookieError);
-          }
-        }
+        globalBrowser = await puppeteer.default.launch({
+          headless: false, // Keep visible so user can login initially
+          args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-web-security',
+            '--disable-features=VizDisplayCompositor'
+          ],
+          userDataDir: './freelancer-session' // Persistent session directory
+        });
         
-        console.log(`Set ${cookieLines.length} cookies from user session`);
-      } else {
-        console.log('Using automated session...');
+        globalPage = await globalBrowser.newPage();
+        await globalPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
         
-        // Go to Freelancer login page first for automated session
-        await page.goto('https://www.freelancer.com/', { 
+        // Navigate to Freelancer.com
+        console.log('Navigating to Freelancer.com...');
+        await globalPage.goto('https://www.freelancer.com/', { 
           waitUntil: 'networkidle2',
           timeout: 30000 
         });
         
-        // Wait a bit for the page to fully load
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        // Check if user is already logged in
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        try {
+          // Try to detect if logged in by looking for user-specific elements
+          const isLoggedIn = await globalPage.evaluate(() => {
+            // Check for common logged-in indicators
+            const loginButton = document.querySelector('a[href*="login"]');
+            const userMenu = document.querySelector('[data-user-menu], [data-username], .user-menu');
+            const dashboard = document.querySelector('a[href*="dashboard"]');
+            
+            return !loginButton || !!userMenu || !!dashboard;
+          });
+          
+          sessionEstablished = isLoggedIn;
+          console.log(`Session status: ${sessionEstablished ? 'Logged in' : 'Not logged in'}`);
+          
+        } catch (error) {
+          console.log('Could not determine login status');
+          sessionEstablished = false;
+        }
+      }
+      
+      // Check session health
+      if (!globalPage || globalPage.isClosed()) {
+        console.log('Page closed, recreating...');
+        globalPage = await globalBrowser.newPage();
+        await globalPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+        sessionEstablished = false;
+      }
+      
+      // If not logged in, return instructions for one-time login
+      if (!sessionEstablished) {
+        return res.json({
+          needsLogin: true,
+          message: "One-time login required",
+          instructions: [
+            "1. A browser window has opened to Freelancer.com",
+            "2. Please login to your Freelancer account in that window",
+            "3. After logging in, come back here and click 'Fetch User' again",
+            "4. Future requests will be fully automatic!"
+          ],
+          note: "You only need to login once. The session will persist for all future requests."
+        });
       }
       
       // Now try to access the API directly
@@ -829,7 +847,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Requesting API: ${apiUrl}`);
       
-      const response = await page.goto(apiUrl, {
+      const response = await globalPage.goto(apiUrl, {
         waitUntil: 'networkidle2',
         timeout: 30000
       });
@@ -840,23 +858,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`API Response status: ${response.status()}`);
       
+      // If authentication failed, mark session as invalid
       if (response.status() !== 200) {
-        // If not authenticated, return instructions for manual access
+        sessionEstablished = false;
         return res.json({
-          error: "Authentication required",
-          message: "Please login to Freelancer.com first, then try again",
-          apiUrl: apiUrl,
+          needsLogin: true,
+          message: "Session expired - please login again",
           instructions: [
-            "1. Open Freelancer.com in a new tab and login",
-            "2. Come back here and try fetching again",
-            "3. Or click the link below to access the API directly"
+            "1. The browser window should still be open",
+            "2. Navigate to Freelancer.com and login",
+            "3. Come back here and try again"
           ],
-          note: "Make sure you're logged into Freelancer.com"
+          note: "Your session may have expired. Please login again."
         });
       }
       
       // Extract JSON data from the page
-      const jsonData = await page.evaluate(() => {
+      const jsonData = await globalPage.evaluate(() => {
         const body = document.body;
         if (body) {
           const text = body.innerText || body.textContent || '';
@@ -875,9 +893,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Data extracted successfully');
       
-      // Close browser before sending response
-      await browser.close();
-      browser = null;
+      // Mark session as established if we got valid data
+      if (jsonData && jsonData.result && jsonData.result.email) {
+        sessionEstablished = true;
+        console.log('Session confirmed active with email data');
+      }
       
       // Check if we got valid user data
       if (jsonData && jsonData.result && jsonData.result.id) {
@@ -907,25 +927,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching freelancer user:", error);
       
+      // Reset session on error
+      sessionEstablished = false;
+      
       const apiUrl = `https://www.freelancer.com/api/users/0.1/users/${req.params.userId}?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&email=true`;
       
       res.status(500).json({ 
         error: "Failed to fetch user data automatically", 
         details: error instanceof Error ? error.message : String(error),
+        needsLogin: true,
+        message: "Please login and try again",
         fallback: {
-          message: "You can still get the data manually",
+          message: "Browser session may need to be reset",
           apiUrl: apiUrl,
           instructions: [
-            "1. Make sure you're logged into Freelancer.com",
-            "2. Click the link below to open API in new tab",
-            "3. Copy the JSON response"
+            "1. Make sure the browser window is still open",
+            "2. Login to Freelancer.com",
+            "3. Try fetching again"
           ]
         }
       });
-    } finally {
-      if (browser) {
-        await browser.close();
+    }
+  });
+
+  // Endpoint to check session status
+  app.get("/api/freelancer-session-status", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    res.json({
+      browserActive: !!(globalBrowser && globalPage && !globalPage.isClosed()),
+      sessionEstablished: sessionEstablished,
+      message: sessionEstablished ? "Ready for automatic fetching" : "Login required"
+    });
+  });
+
+  // Endpoint to reset session
+  app.post("/api/reset-freelancer-session", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (globalBrowser) {
+        await globalBrowser.close();
       }
+      globalBrowser = null;
+      globalPage = null;
+      sessionEstablished = false;
+      
+      res.json({ message: "Session reset successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reset session" });
     }
   });
 

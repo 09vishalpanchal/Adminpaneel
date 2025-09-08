@@ -254,42 +254,44 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* Cookie Input for Authentication */}
-        {data && !data.success && (
+        {/* One-time Login Required */}
+        {data && data.needsLogin && (
           <Card>
             <CardHeader>
-              <CardTitle>Authentication Required</CardTitle>
+              <CardTitle>🔑 One-Time Login Required</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
-                <p className="text-yellow-800 text-sm mb-2">
-                  To get email data, we need your Freelancer.com session cookies.
+              <div className="bg-blue-50 border border-blue-200 rounded p-3">
+                <p className="text-blue-800 text-sm mb-2">
+                  {data.message}
                 </p>
-                <div className="text-xs text-yellow-700 space-y-1">
-                  <p>1. Open Freelancer.com in a new tab and make sure you're logged in</p>
-                  <p>2. Press F12 to open Developer Tools</p>
-                  <p>3. Go to Application tab → Cookies → freelancer.com</p>
-                  <p>4. Copy all cookie values and paste below</p>
+                <div className="text-xs text-blue-700 space-y-1">
+                  {data.instructions?.map((instruction: string, index: number) => (
+                    <p key={index}>{instruction}</p>
+                  ))}
                 </div>
               </div>
               
-              <div>
-                <label className="text-sm font-medium">Freelancer.com Cookies:</label>
-                <textarea
-                  className="w-full h-24 p-2 border rounded-md font-mono text-xs mt-1"
-                  placeholder="Paste your Freelancer.com cookies here..."
-                  value={cookieInput}
-                  onChange={(e) => setCookieInput(e.target.value)}
-                />
+              <div className="bg-green-50 border border-green-200 rounded p-2">
+                <p className="text-green-700 text-xs">
+                  ✨ {data.note || "After login, all future requests will be fully automatic!"}
+                </p>
               </div>
               
-              <Button 
-                onClick={handleFetchWithCookies}
-                disabled={!cookieInput.trim()}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Fetch User with Your Session
-              </Button>
+              <div className="flex space-x-2">
+                <Button 
+                  onClick={() => refetch()}
+                  className="bg-blue-600 hover:bg-blue-700"
+                >
+                  I've Logged In - Try Again
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => window.open('https://www.freelancer.com/', '_blank')}
+                >
+                  Open Freelancer.com
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}
