@@ -450,6 +450,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update visitor email
+  app.patch("/api/visitors/:id/email", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { email } = req.body;
+      
+      if (!email || typeof email !== 'string') {
+        return res.status(400).json({ error: "Valid email is required" });
+      }
+
+      const visitor = await storage.updateVisitor(id, { email: email.trim() });
+      res.json(visitor);
+    } catch (error) {
+      console.error("Error updating visitor email:", error);
+      res.status(500).json({ error: "Failed to update visitor email" });
+    }
+  });
+
   // Gmail OAuth endpoints for visitor authentication (will be enabled when credentials are provided)
   app.get("/api/auth/google", async (req, res) => {
     try {
