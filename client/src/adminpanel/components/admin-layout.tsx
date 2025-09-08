@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ChangePasswordModal } from "./change-password-modal";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { ThemeToggle } from "./ThemeToggle";
 import { Shield, Home, Users, Settings, FileText, ChevronLeft, User, Key, LogOut, Search, Bookmark, UserCheck, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +30,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   };
 
   const navigationItems = [
-    { icon: Home, label: "Dashboard", href: "/dashboard", active: location === "/dashboard" },
-    { icon: Search, label: "Explore FL", href: "/explore-fl", active: location === "/explore-fl" },
-    { icon: Bookmark, label: "Project Leads", href: "/project-leads", active: location === "/project-leads" },
-    { icon: UserCheck, label: "My Leads", href: "/my-leads", active: location === "/my-leads" },
-    { icon: Settings, label: "Settings", href: "/settings", active: location === "/settings" },
+    { icon: Home, label: "Dashboard", href: "/admin/dashboard", active: location === "/admin/dashboard" },
+    { icon: Search, label: "Explore FL", href: "/admin/explore-fl", active: location === "/admin/explore-fl" },
+    { icon: Bookmark, label: "Project Leads", href: "/admin/project-leads", active: location === "/admin/project-leads" },
+    { icon: UserCheck, label: "My Leads", href: "/admin/my-leads", active: location === "/admin/my-leads" },
+    { icon: Settings, label: "Settings", href: "/admin/settings", active: location === "/admin/settings" },
   ];
 
   return (
@@ -134,11 +134,11 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             <div className="flex items-center space-x-3">
               <div className="w-2 h-8 bg-gradient-to-b from-blue-500 to-purple-600 rounded-full" />
               <h1 className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-white dark:to-slate-300 bg-clip-text text-transparent">
-                {location === "/dashboard" && "Dashboard"}
-                {location === "/explore-fl" && "Explore FL"}
-                {location === "/project-leads" && "Project Leads"}
-                {location === "/my-leads" && "My Leads"}
-                {location === "/settings" && "Settings"}
+                {location === "/admin/dashboard" && "Dashboard"}
+                {location === "/admin/explore-fl" && "Explore FL"}
+                {location === "/admin/project-leads" && "Project Leads"}
+                {location === "/admin/my-leads" && "My Leads"}
+                {location === "/admin/settings" && "Settings"}
               </h1>
             </div>
           </div>
