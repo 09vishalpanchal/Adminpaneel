@@ -68,12 +68,15 @@ interface ApiResponse {
 export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
+  const [freelancerCookies, setFreelancerCookies] = useState("");
 
   // Fetch user data from Freelancer API via our backend proxy
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
     queryKey: ["/api/freelancer-user", userId],
     queryFn: async () => {
-      const response = await apiRequest("GET", `/api/freelancer-user/${userId}`);
+      const response = await apiRequest("POST", `/api/freelancer-user/${userId}`, {
+        cookies: freelancerCookies
+      });
       return response.json();
     },
     enabled: shouldFetch,
@@ -104,7 +107,7 @@ export default function GetUserPage() {
               User Lookup with Browser Automation
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <div className="flex gap-4 items-end">
               <div className="flex-1">
                 <label htmlFor="userId" className="text-sm font-medium mb-2 block">
@@ -117,9 +120,6 @@ export default function GetUserPage() {
                   placeholder="Enter user ID (e.g., 34399089)"
                   data-testid="input-user-id"
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Uses Puppeteer browser automation to fetch data with full context
-                </p>
               </div>
               <Button 
                 onClick={handleFetchUser} 
@@ -128,6 +128,27 @@ export default function GetUserPage() {
               >
                 {isLoading ? "Loading..." : "Fetch User"}
               </Button>
+            </div>
+            
+            <div className="border-t pt-4">
+              <label htmlFor="cookies" className="text-sm font-medium mb-2 block">
+                Your Freelancer.com Session Cookies (Required for Email Access)
+              </label>
+              <textarea
+                id="cookies"
+                value={freelancerCookies}
+                onChange={(e) => setFreelancerCookies(e.target.value)}
+                placeholder="Paste your freelancer.com cookies here to get authenticated data including email..."
+                className="w-full h-24 text-xs font-mono p-2 border rounded resize-none"
+                data-testid="input-cookies"
+              />
+              <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                <p><strong>To get your session cookies:</strong></p>
+                <p>1. Open freelancer.com in your browser (make sure you're logged in)</p>
+                <p>2. Press F12 → Go to Console tab</p>
+                <p>3. Type: <code className="bg-gray-100 px-1 rounded">document.cookie</code> and press Enter</p>
+                <p>4. Copy the entire result and paste it here</p>
+              </div>
             </div>
           </CardContent>
         </Card>
