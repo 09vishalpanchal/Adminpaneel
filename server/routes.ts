@@ -549,6 +549,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log("=== FREELANCER SELF API CALL ENDED ===");
   });
 
+  // Freelancer Self API proxy with session forwarding
+  app.get("/api/freelancer-self-proxy", async (req, res) => {
+    try {
+      console.log("=== ATTEMPTING FREELANCER SELF API PROXY ===");
+      
+      // Get session cookies from the request headers
+      const forwardedCookies = req.headers.cookie || '';
+      console.log("Forwarded cookies length:", forwardedCookies.length);
+      
+      const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
+      
+      const response = await fetch(apiUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'application/json, */*',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Referer': 'https://www.freelancer.com/',
+          'Origin': 'https://www.freelancer.com',
+          'Cookie': forwardedCookies,
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      });
+      
+      console.log("Response status:", response.status);
+      console.log("Response headers:", Object.fromEntries(response.headers.entries()));
+      
+      if (!response.ok) {
+        throw new Error(`Freelancer API returned ${response.status}: ${response.statusText}`);
+      }
+      
+      const data = await response.json();
+      console.log("Successfully fetched self data via proxy");
+      res.json(data);
+    } catch (error) {
+      console.error("Error in self API proxy:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch self data via proxy", 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      });
+    }
+    console.log("=== FREELANCER SELF API PROXY ENDED ===");
+  });
+
   // Freelancer Detailed User API endpoint (automated alternative to /self)
   app.get("/api/freelancer-user-detailed", async (req, res) => {
     try {
