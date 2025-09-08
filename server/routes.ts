@@ -935,6 +935,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Endpoint to receive cookies via bookmarklet
+  app.post("/api/receive-freelancer-cookies", (req, res) => {
+    try {
+      const { cookies, userAgent, timestamp } = req.body;
+      
+      if (!cookies || !Array.isArray(cookies)) {
+        return res.status(400).json({ error: "Invalid cookies data" });
+      }
+      
+      // Store cookies for automatic API usage
+      userSessionCookies = cookies;
+      cookiesLastUpdated = Date.now();
+      
+      console.log(`Received ${cookies.length} cookies from bookmarklet`);
+      
+      res.json({ 
+        success: true,
+        message: "Cookies received successfully",
+        cookieCount: cookies.length,
+        validUntil: new Date(cookiesLastUpdated + COOKIE_REFRESH_INTERVAL).toISOString()
+      });
+      
+    } catch (error) {
+      console.error("Failed to receive cookies:", error);
+      res.status(500).json({ error: "Failed to process cookies" });
+    }
+  });
+
   // Cookie extraction endpoint - receives cookies from popup redirect
   app.get("/api/extract-freelancer-cookies", (req, res) => {
     // Extract cookies from the request headers

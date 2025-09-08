@@ -236,41 +236,80 @@ export default function GetUserPage() {
     }
   };
 
-  const handleCookieExtractionSuccess = async (sessionId: string, cookieCount: number) => {
+  const getBookmarkletCode = () => {
+    const adminUrl = window.location.origin;
+    const bookmarkletCode = `
+      javascript:(function(){
+        try {
+          const cookies = document.cookie.split(';').map(cookie => {
+            const [name, ...valueParts] = cookie.trim().split('=');
+            return {
+              name: name,
+              value: valueParts.join('='),
+              domain: '.freelancer.com'
+            };
+          }).filter(cookie => cookie.name && cookie.value);
+          
+          if (cookies.length === 0) {
+            alert('❌ No cookies found! Make sure you\\'re on Freelancer.com and logged in.');
+            return;
+          }
+          
+          const loadingDiv = document.createElement('div');
+          loadingDiv.style.cssText = 'position:fixed;top:20px;right:20px;z-index:999999;background:#667eea;color:white;padding:15px;border-radius:10px;font-family:Arial;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,0.3);';
+          loadingDiv.innerHTML = '🍪 Extracting cookies...<br><small>Syncing with admin panel</small>';
+          document.body.appendChild(loadingDiv);
+          
+          fetch('${adminUrl}/api/receive-freelancer-cookies', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              cookies: cookies,
+              userAgent: navigator.userAgent,
+              timestamp: Date.now(),
+              domain: window.location.hostname
+            })
+          }).then(response => response.json()).then(data => {
+            document.body.removeChild(loadingDiv);
+            if (data.success) {
+              const successDiv = document.createElement('div');
+              successDiv.style.cssText = 'position:fixed;top:20px;right:20px;z-index:999999;background:#10B981;color:white;padding:15px;border-radius:10px;font-family:Arial;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,0.3);';
+              successDiv.innerHTML = '✅ Success!<br><small>Synced ' + data.cookieCount + ' cookies</small>';
+              document.body.appendChild(successDiv);
+              setTimeout(() => document.body.removeChild(successDiv), 3000);
+            } else {
+              alert('❌ Failed to sync cookies: ' + (data.error || 'Unknown error'));
+            }
+          }).catch(error => {
+            document.body.removeChild(loadingDiv);
+            alert('❌ Error syncing cookies: ' + error.message);
+          });
+        } catch (error) {
+          alert('❌ Bookmarklet error: ' + error.message);
+        }
+      })();
+    `.trim();
+    
+    return bookmarkletCode;
+  };
+
+  const handleTestCookieSync = async () => {
     try {
-      // Retrieve the extracted cookies from server
-      const response = await apiRequest("GET", `/api/get-extracted-cookies/${sessionId}`, {});
+      const response = await apiRequest("GET", "/api/freelancer-session-status", {});
       const result = await response.json();
       
-      if (result.error) {
-        alert("❌ Failed to retrieve extracted cookies: " + result.error);
-        return;
-      }
-      
-      // Update cookies on server
-      const updateResponse = await apiRequest("POST", "/api/update-freelancer-cookies", {
-        cookies: result.cookies
-      });
-      const updateResult = await updateResponse.json();
-      
-      if (updateResult.error) {
-        alert("❌ Failed to update cookies: " + updateResult.error);
-        return;
-      }
-      
-      // Fetch user data with updated cookies
-      const dataResponse = await apiRequest("POST", `/api/freelancer-user/${userId}`, {});
-      const dataResult = await dataResponse.json();
-      
-      if (dataResult.success) {
-        setParsedData(dataResult.data);
-        alert(`🎉 SUCCESS!\n\n✅ Extracted ${cookieCount} cookies\n✅ Synced with your Freelancer.com session\n✅ Retrieved user data with email!\n\nAll future requests will be automatic for the next 30 minutes!`);
+      if (result.hasValidSession) {
+        alert(`✅ Cookie sync is working!\n\n📊 Status:\n• ${result.cookieCount} cookies synced\n• Valid until: ${new Date(result.validUntil).toLocaleString()}\n• Ready for automatic email data fetching!`);
+        
+        // Try to fetch user data to test
+        refetch();
       } else {
-        alert("⚠️ Cookies updated successfully but failed to fetch user data: " + (dataResult.error || "Unknown error"));
+        alert(`❌ No cookies synced yet.\n\n📋 To sync cookies:\n1. Drag the green bookmark to your bookmarks bar\n2. Go to Freelancer.com\n3. Click the bookmark\n4. Come back here and test again!`);
       }
-      
     } catch (error) {
-      alert("❌ Error processing extracted cookies: " + error);
+      alert("❌ Error testing cookie sync: " + error);
     }
   };
 
@@ -397,33 +436,57 @@ export default function GetUserPage() {
         {data && data.needsCookies && (
           <Card>
             <CardHeader>
-              <CardTitle>🚀 Automatic Session Sync</CardTitle>
+              <CardTitle>🍪 Automatic Cookie Sync</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded p-3">
-                <p className="text-blue-800 text-sm mb-2">
-                  Click the button below to automatically sync with your Freelancer.com session
-                </p>
-                <div className="text-xs text-blue-700 space-y-1">
-                  <p>• A popup will open to Freelancer.com</p>
-                  <p>• Cookies will be extracted automatically</p>
-                  <p>• Email data will be fetched immediately</p>
-                  <p>• No manual copying required!</p>
+              <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4">
+                <h4 className="font-semibold text-blue-900 mb-2">📋 One-Time Setup (30 seconds):</h4>
+                <div className="text-sm text-blue-800 space-y-2">
+                  <p><strong>Step 1:</strong> Drag the button below to your bookmarks bar</p>
+                  <p><strong>Step 2:</strong> Go to Freelancer.com (make sure you're logged in)</p>
+                  <p><strong>Step 3:</strong> Click the bookmark - cookies will sync automatically!</p>
                 </div>
               </div>
               
-              <div className="bg-green-50 border border-green-200 rounded p-2">
-                <p className="text-green-700 text-xs">
-                  ✨ Fully automatic - just click and wait for the magic! 🪄
+              <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
+                <p className="text-yellow-800 text-sm">
+                  <strong>📌 Drag this to your bookmarks bar:</strong>
+                </p>
+                <div className="mt-2">
+                  <a 
+                    href={getBookmarkletCode()}
+                    className="inline-block bg-gradient-to-r from-green-500 to-blue-500 text-white px-4 py-2 rounded-lg font-bold text-sm hover:from-green-600 hover:to-blue-600 cursor-move"
+                    onClick={(e) => e.preventDefault()}
+                  >
+                    🍪 Extract Freelancer Cookies
+                  </a>
+                </div>
+                <p className="text-xs text-yellow-700 mt-1">
+                  Right-click → "Add to Bookmarks" or drag to bookmarks bar
                 </p>
               </div>
               
-              <Button 
-                onClick={handleAutomaticSync}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
-              >
-                🚀 Auto-Sync & Fetch Data
-              </Button>
+              <div className="bg-green-50 border border-green-200 rounded p-3">
+                <p className="text-green-700 text-sm">
+                  ✨ <strong>After setup:</strong> Just click the bookmark on Freelancer.com and your email data will appear here automatically!
+                </p>
+              </div>
+              
+              <div className="flex space-x-2">
+                <Button 
+                  onClick={handleTestCookieSync}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  🔄 Test Cookie Sync
+                </Button>
+                <Button 
+                  onClick={() => window.open('https://www.freelancer.com/dashboard', '_blank')}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700"
+                >
+                  🔗 Open Freelancer.com
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}
