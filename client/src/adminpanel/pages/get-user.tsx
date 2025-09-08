@@ -67,6 +67,8 @@ export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
   const [autoLogin, setAutoLogin] = useState(false);
+  const [jsonInput, setJsonInput] = useState("");
+  const [parsedData, setParsedData] = useState<any>(null);
 
   // Auto-fetch cookies when component loads
   useEffect(() => {
@@ -102,6 +104,16 @@ export default function GetUserPage() {
   const handleFetchUser = () => {
     setShouldFetch(true);
     refetch();
+  };
+
+  const handleParseJson = () => {
+    try {
+      const parsed = JSON.parse(jsonInput);
+      setParsedData(parsed);
+      setJsonInput("");
+    } catch (error) {
+      alert("Invalid JSON format. Please check and try again.");
+    }
   };
 
   const user = data?.result?.users?.[userId];
@@ -233,6 +245,24 @@ export default function GetUserPage() {
               <p className="text-xs text-muted-foreground">
                 {data.note}
               </p>
+
+              {/* JSON Response Paste Area */}
+              <div className="border-t pt-4 mt-4">
+                <h4 className="font-medium mb-2">Paste JSON Response Here:</h4>
+                <textarea
+                  className="w-full h-32 p-3 border rounded-md font-mono text-sm"
+                  placeholder="Paste the JSON response from the API tab here..."
+                  value={jsonInput}
+                  onChange={(e) => setJsonInput(e.target.value)}
+                />
+                <Button 
+                  onClick={handleParseJson}
+                  className="mt-2"
+                  disabled={!jsonInput.trim()}
+                >
+                  Parse and Display JSON
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -358,15 +388,132 @@ export default function GetUserPage() {
           </Card>
         )}
 
+        {/* Parsed JSON Response Display */}
+        {parsedData && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between">
+                <span>Complete API Response</span>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setParsedData(null)}
+                >
+                  Clear
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {parsedData.status && (
+                <div className="grid grid-cols-2 gap-4 p-3 bg-green-50 rounded-lg">
+                  <div>
+                    <span className="text-sm font-medium text-green-700">Status:</span>
+                    <p className="text-green-800">{parsedData.status}</p>
+                  </div>
+                  <div>
+                    <span className="text-sm font-medium text-green-700">Request ID:</span>
+                    <p className="text-green-800 font-mono text-xs">{parsedData.request_id}</p>
+                  </div>
+                </div>
+              )}
+
+              {parsedData.result && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold border-b pb-2">User Profile</h3>
+                  
+                  {/* Basic Info */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-3">
+                      <div>
+                        <span className="text-sm font-medium text-muted-foreground">Username:</span>
+                        <p className="font-medium">{parsedData.result.username}</p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-medium text-muted-foreground">Display Name:</span>
+                        <p>{parsedData.result.display_name}</p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-medium text-muted-foreground">Full Name:</span>
+                        <p>{parsedData.result.first_name} {parsedData.result.last_name}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div>
+                        <span className="text-sm font-medium text-muted-foreground">Email:</span>
+                        <p className="font-mono text-sm bg-yellow-50 p-2 rounded border">
+                          {parsedData.result.email}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-medium text-muted-foreground">Phone:</span>
+                        <p className="font-mono text-sm">
+                          +{parsedData.result.secure_phone?.country_code} {parsedData.result.secure_phone?.phone_number}
+                        </p>
+                      </div>
+                      <div>
+                        <span className="text-sm font-medium text-muted-foreground">Hourly Rate:</span>
+                        <p>${parsedData.result.hourly_rate}/hour</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Location */}
+                  {parsedData.result.location && (
+                    <div>
+                      <h4 className="font-medium mb-2">Location</h4>
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <div><span className="font-medium">Country:</span> {parsedData.result.location.country?.name}</div>
+                        <div><span className="font-medium">City:</span> {parsedData.result.location.city}</div>
+                        <div><span className="font-medium">State:</span> {parsedData.result.location.administrative_area}</div>
+                        <div><span className="font-medium">Vicinity:</span> {parsedData.result.location.vicinity}</div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Address */}
+                  {parsedData.result.address && (
+                    <div>
+                      <h4 className="font-medium mb-2">Full Address</h4>
+                      <div className="bg-gray-50 p-3 rounded text-sm">
+                        <p>{parsedData.result.address.address1}</p>
+                        {parsedData.result.address.address2 && <p>{parsedData.result.address.address2}</p>}
+                        <p>{parsedData.result.address.city}, {parsedData.result.address.state_code} {parsedData.result.address.zip}</p>
+                        <p>{parsedData.result.address.country}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tagline */}
+                  {parsedData.result.tagline && (
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Tagline:</span>
+                      <p className="text-sm italic">{parsedData.result.tagline}</p>
+                    </div>
+                  )}
+
+                  {/* Raw JSON Toggle */}
+                  <details className="border rounded p-3">
+                    <summary className="font-medium cursor-pointer">View Raw JSON Response</summary>
+                    <pre className="text-xs bg-gray-100 p-3 rounded mt-2 overflow-auto max-h-96">
+                      {JSON.stringify(parsedData, null, 2)}
+                    </pre>
+                  </details>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Quick Data Summary */}
-        {data && (
+        {data && !parsedData && (
           <Card>
             <CardHeader>
               <CardTitle>API Response Summary</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-sm">
-                <p><strong>Status:</strong> {data.status}</p>
+                <p><strong>Status:</strong> {data.message ? 'Ready to fetch' : data.status}</p>
                 <p><strong>Users Found:</strong> {Object.keys(data.result?.users || {}).length}</p>
                 <p><strong>Email Available:</strong> {user?.email ? '✅ Yes' : '❌ No'}</p>
               </div>
