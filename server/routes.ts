@@ -1,7 +1,8 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { loginSchema, changePasswordSchema, insertProjectSchema, insertMyLeadSchema, type User } from "@shared/schema";
+import { loginSchema, changePasswordSchema, insertProjectSchema, insertMyLeadSchema, insertVisitorSchema, insertChatMessageSchema, type User, type Visitor } from "@shared/schema";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -413,6 +414,211 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Visitor tracking endpoints
+  app.post("/api/visitors", async (req, res) => {
+    try {
+      const visitorData = insertVisitorSchema.parse(req.body);
+      const visitor = await storage.createVisitor(visitorData);
+      res.json(visitor);
+    } catch (error) {
+      console.error("Error creating visitor:", error);
+      res.status(500).json({ error: "Failed to create visitor" });
+    }
+  });
+
+  app.get("/api/visitors", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const visitors = await storage.getVisitors();
+      res.json(visitors);
+    } catch (error) {
+      console.error("Error getting visitors:", error);
+      res.status(500).json({ error: "Failed to get visitors" });
+    }
+  });
+
+  app.patch("/api/visitors/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const visitor = await storage.updateVisitor(id, updates);
+      res.json(visitor);
+    } catch (error) {
+      console.error("Error updating visitor:", error);
+      res.status(500).json({ error: "Failed to update visitor" });
+    }
+  });
+
+  // Chat message endpoints
+  app.get("/api/visitors/:id/messages", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const messages = await storage.getChatMessages(id);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error getting messages:", error);
+      res.status(500).json({ error: "Failed to get messages" });
+    }
+  });
+
+  app.post("/api/visitors/:id/messages", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const userId = req.user!.id;
+      const { message } = req.body;
+      
+      const messageData = {
+        visitorId: id,
+        message,
+        senderType: "admin" as const,
+        senderUserId: userId,
+        isRead: false
+      };
+      
+      const chatMessage = await storage.createChatMessage(messageData);
+      
+      // Send message via WebSocket to visitor
+      broadcastToVisitor(id, {
+        type: 'message',
+        data: chatMessage
+      });
+      
+      res.json(chatMessage);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      res.status(500).json({ error: "Failed to send message" });
+    }
+  });
+
   const httpServer = createServer(app);
+  
+  // WebSocket Server Setup
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  // Store active connections
+  const connections = new Map<string, WebSocket>();
+  const adminConnections = new Set<WebSocket>();
+
+  // Broadcast function to send messages to specific visitor
+  function broadcastToVisitor(visitorId: string, data: any) {
+    const visitorWs = connections.get(visitorId);
+    if (visitorWs && visitorWs.readyState === WebSocket.OPEN) {
+      visitorWs.send(JSON.stringify(data));
+    }
+  }
+
+  // Broadcast function to send notifications to all admins
+  function broadcastToAdmins(data: any) {
+    adminConnections.forEach(ws => {
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(data));
+      }
+    });
+  }
+
+  wss.on('connection', (ws, req) => {
+    const url = new URL(req.url!, `http://${req.headers.host}`);
+    const type = url.searchParams.get('type'); // 'visitor' or 'admin'
+    const visitorId = url.searchParams.get('visitorId');
+    const token = url.searchParams.get('token');
+
+    if (type === 'admin') {
+      // Verify admin token
+      if (!token) {
+        ws.close(1008, 'No token provided');
+        return;
+      }
+      
+      try {
+        jwt.verify(token, JWT_SECRET);
+        adminConnections.add(ws);
+        console.log('Admin connected to WebSocket');
+      } catch (error) {
+        ws.close(1008, 'Invalid token');
+        return;
+      }
+    } else if (type === 'visitor' && visitorId) {
+      // Store visitor connection
+      connections.set(visitorId, ws);
+      console.log(`Visitor ${visitorId} connected to WebSocket`);
+      
+      // Update visitor status to online
+      storage.updateVisitor(visitorId, { 
+        status: 'online', 
+        lastSeen: new Date(),
+        sessionId: visitorId 
+      });
+      
+      // Notify admins of new visitor
+      broadcastToAdmins({
+        type: 'visitor_connected',
+        data: { visitorId, status: 'online' }
+      });
+    }
+
+    ws.on('message', async (data) => {
+      try {
+        const message = JSON.parse(data.toString());
+        
+        if (type === 'visitor' && visitorId) {
+          // Handle visitor messages
+          if (message.type === 'chat_message') {
+            const messageData = {
+              visitorId,
+              message: message.content,
+              senderType: "visitor" as const,
+              senderUserId: null,
+              isRead: false
+            };
+            
+            const chatMessage = await storage.createChatMessage(messageData);
+            
+            // Update visitor's unread message status
+            await storage.updateVisitor(visitorId, { 
+              hasUnreadMessages: true,
+              lastMessageAt: new Date()
+            });
+            
+            // Broadcast to admins
+            broadcastToAdmins({
+              type: 'new_message',
+              data: { visitorId, message: chatMessage }
+            });
+          }
+        } else if (type === 'admin') {
+          // Handle admin messages (already handled via REST API)
+          // This could be used for typing indicators, etc.
+        }
+      } catch (error) {
+        console.error('WebSocket message error:', error);
+      }
+    });
+
+    ws.on('close', () => {
+      if (type === 'admin') {
+        adminConnections.delete(ws);
+        console.log('Admin disconnected from WebSocket');
+      } else if (type === 'visitor' && visitorId) {
+        connections.delete(visitorId);
+        console.log(`Visitor ${visitorId} disconnected from WebSocket`);
+        
+        // Update visitor status to offline
+        storage.updateVisitor(visitorId, { 
+          status: 'offline', 
+          lastSeen: new Date() 
+        });
+        
+        // Notify admins of visitor disconnect
+        broadcastToAdmins({
+          type: 'visitor_disconnected',
+          data: { visitorId, status: 'offline' }
+        });
+      }
+    });
+
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+    });
+  });
+
   return httpServer;
 }

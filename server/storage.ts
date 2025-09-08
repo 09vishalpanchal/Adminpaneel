@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Session, type Project, type InsertProject, type FlClient, type MyLead, type InsertMyLead } from "@shared/schema";
+import { type User, type InsertUser, type Session, type Project, type InsertProject, type FlClient, type MyLead, type InsertMyLead, type Visitor, type InsertVisitor, type ChatMessage, type InsertChatMessage } from "@shared/schema";
 import { randomUUID } from "crypto";
 import bcrypt from "bcrypt";
 
@@ -32,6 +32,13 @@ export interface IStorage {
   getMyLead(id: string, userId: string): Promise<MyLead | undefined>;
   updateMyLead(id: string, updates: Partial<MyLead>, userId: string): Promise<MyLead | null>;
   deleteMyLead(id: string, userId: string): Promise<void>;
+  // Visitor and Chat operations
+  createVisitor(visitorData: InsertVisitor): Promise<Visitor>;
+  getVisitors(): Promise<Visitor[]>;
+  getVisitor(id: string): Promise<Visitor | undefined>;
+  updateVisitor(id: string, updates: Partial<Visitor>): Promise<Visitor | null>;
+  createChatMessage(messageData: InsertChatMessage): Promise<ChatMessage>;
+  getChatMessages(visitorId: string): Promise<ChatMessage[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -40,6 +47,8 @@ export class MemStorage implements IStorage {
   private projects: Map<string, Project>;
   private flClients: Map<string, FlClient>;
   private myLeads: Map<string, MyLead>;
+  private visitors: Map<string, Visitor>;
+  private chatMessages: Map<string, ChatMessage>;
 
   constructor() {
     this.users = new Map();
@@ -47,6 +56,8 @@ export class MemStorage implements IStorage {
     this.projects = new Map();
     this.flClients = new Map();
     this.myLeads = new Map();
+    this.visitors = new Map();
+    this.chatMessages = new Map();
     this.initializeDefaultAdmin();
   }
 
@@ -385,6 +396,75 @@ export class MemStorage implements IStorage {
     if (lead && lead.userId === userId) {
       this.myLeads.delete(id);
     }
+  }
+
+  // Visitor and Chat operations
+  async createVisitor(visitorData: InsertVisitor): Promise<Visitor> {
+    const id = randomUUID();
+    const now = new Date();
+    const visitor: Visitor = {
+      id,
+      ipAddress: visitorData.ipAddress,
+      location: visitorData.location || null,
+      userAgent: visitorData.userAgent || null,
+      deviceInfo: visitorData.deviceInfo || null,
+      status: visitorData.status || 'online',
+      lastSeen: visitorData.lastSeen || now,
+      sessionId: visitorData.sessionId || null,
+      hasUnreadMessages: visitorData.hasUnreadMessages || false,
+      lastMessageAt: visitorData.lastMessageAt || null,
+      createdAt: now,
+    };
+    this.visitors.set(id, visitor);
+    return visitor;
+  }
+
+  async getVisitors(): Promise<Visitor[]> {
+    return Array.from(this.visitors.values()).sort(
+      (a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime()
+    );
+  }
+
+  async getVisitor(id: string): Promise<Visitor | undefined> {
+    return this.visitors.get(id);
+  }
+
+  async updateVisitor(id: string, updates: Partial<Visitor>): Promise<Visitor | null> {
+    const visitor = this.visitors.get(id);
+    if (!visitor) {
+      return null;
+    }
+
+    const updatedVisitor: Visitor = {
+      ...visitor,
+      ...updates,
+      id, // Ensure ID doesn't change
+    };
+    this.visitors.set(id, updatedVisitor);
+    return updatedVisitor;
+  }
+
+  async createChatMessage(messageData: InsertChatMessage): Promise<ChatMessage> {
+    const id = randomUUID();
+    const now = new Date();
+    const chatMessage: ChatMessage = {
+      id,
+      visitorId: messageData.visitorId,
+      message: messageData.message,
+      senderType: messageData.senderType,
+      senderUserId: messageData.senderUserId || null,
+      isRead: messageData.isRead || false,
+      readAt: null,
+      createdAt: now,
+    };
+    this.chatMessages.set(id, chatMessage);
+    return chatMessage;
+  }
+
+  async getChatMessages(visitorId: string): Promise<ChatMessage[]> {
+    return Array.from(this.chatMessages.values())
+      .filter(message => message.visitorId === visitorId)
+      .sort((a, b) => new Date(a.createdAt!).getTime() - new Date(b.createdAt!).getTime());
   }
 }
 
