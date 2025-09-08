@@ -1,0 +1,4 @@
+2025/09/08-13:32:46.759 14f1 Creating DB /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb since it was missing.
+2025/09/08-13:32:46.770 14f1 Reusing MANIFEST /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/09/08-13:32:46.892 14f1 Manual compaction at level-0 from '\x00\x01\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x02\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-13:32:47.909 14f3 Manual compaction at level-0 from '\x00\x03\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x04\x00\x00\x00' @ 0 : 0; will stop at (end)
