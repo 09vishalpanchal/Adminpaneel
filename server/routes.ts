@@ -757,82 +757,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Freelancer user API proxy endpoint with session forwarding
+  // Freelancer user API using Puppeteer with browser context
   app.get("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    const puppeteer = await import('puppeteer');
+    let browser;
+    
     try {
       const { userId } = req.params;
-      const freelancerCookies = req.headers['x-freelancer-cookies'] as string;
       
-      console.log(`Fetching Freelancer user: ${userId}`);
-      console.log(`Forwarding cookies: ${freelancerCookies ? 'Yes' : 'No'}`);
+      console.log(`Fetching Freelancer user with Puppeteer: ${userId}`);
       
-      if (freelancerCookies) {
-        console.log(`Cookie details (first 200 chars): ${freelancerCookies.substring(0, 200)}`);
-        console.log(`Total cookie length: ${freelancerCookies.length} characters`);
+      // Launch browser
+      browser = await puppeteer.default.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--single-process',
+          '--disable-gpu'
+        ]
+      });
+      
+      const page = await browser.newPage();
+      
+      // Set user agent
+      await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+      
+      // Navigate to the API endpoint directly
+      const apiUrl = `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`;
+      
+      console.log(`Navigating to: ${apiUrl}`);
+      
+      // Go to the API endpoint
+      const response = await page.goto(apiUrl, { 
+        waitUntil: 'networkidle2',
+        timeout: 30000 
+      });
+      
+      if (!response) {
+        throw new Error('Failed to load page');
       }
       
-      // Prepare headers for Freelancer API
-      const headers: Record<string, string> = {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache',
-        'Referer': 'https://www.freelancer.com/'
-      };
-
-      // Add cookies if provided
-      if (freelancerCookies) {
-        headers['Cookie'] = freelancerCookies;
-      }
+      console.log(`Page response status: ${response.status()}`);
       
-      // Fetch from Freelancer API with user's session
-      const response = await fetch(
-        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`,
-        { headers }
-      );
-
-      console.log(`Freelancer API response status: ${response.status}`);
-      console.log(`Freelancer API response headers:`, Object.fromEntries(response.headers.entries()));
-
-      // Get the response text first to see what we're getting
-      const responseText = await response.text();
-      console.log(`Freelancer API response (first 500 chars):`, responseText.substring(0, 500));
-
-      if (!response.ok) {
-        return res.status(response.status).json({ 
-          error: `Freelancer API error: ${response.status}`,
-          response: responseText.substring(0, 1000)
-        });
-      }
-
-      // Try to parse as JSON
-      try {
-        const data = JSON.parse(responseText);
-        
-        // Add debug info to response
-        const responseWithDebug = {
-          ...data,
-          _debug: {
-            cookiesUsed: !!freelancerCookies,
-            cookieLength: freelancerCookies ? freelancerCookies.length : 0,
-            cookiePreview: freelancerCookies ? freelancerCookies.substring(0, 100) + '...' : null,
-            responseStatus: response.status,
-            requestTimestamp: new Date().toISOString()
+      // Get the page content
+      const content = await page.content();
+      console.log(`Content preview: ${content.substring(0, 200)}`);
+      
+      // Try to extract JSON from the page
+      const jsonData = await page.evaluate(() => {
+        // Try to get JSON from page content
+        const body = document.body;
+        if (body) {
+          const text = body.innerText || body.textContent;
+          try {
+            return JSON.parse(text);
+          } catch (e) {
+            return { error: 'Failed to parse JSON', content: text?.substring(0, 1000) };
           }
-        };
-        
-        res.json(responseWithDebug);
-      } catch (parseError) {
-        console.error("Failed to parse Freelancer API response as JSON:", parseError);
-        res.status(500).json({ 
-          error: "Freelancer API returned invalid JSON",
-          response: responseText.substring(0, 1000)
-        });
-      }
+        }
+        return { error: 'No body content found' };
+      });
+      
+      // Add debug info
+      const responseWithDebug = {
+        ...jsonData,
+        _debug: {
+          method: 'puppeteer',
+          responseStatus: response.status(),
+          requestTimestamp: new Date().toISOString(),
+          contentPreview: content.substring(0, 200)
+        }
+      };
+      
+      res.json(responseWithDebug);
+      
     } catch (error) {
-      console.error("Error fetching freelancer user:", error);
-      res.status(500).json({ error: "Failed to fetch user data from Freelancer API", details: error instanceof Error ? error.message : String(error) });
+      console.error("Error fetching freelancer user with Puppeteer:", error);
+      res.status(500).json({ 
+        error: "Failed to fetch user data using browser automation", 
+        details: error instanceof Error ? error.message : String(error) 
+      });
+    } finally {
+      if (browser) {
+        await browser.close();
+      }
     }
   });
 

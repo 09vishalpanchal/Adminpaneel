@@ -57,18 +57,16 @@ interface ApiResponse {
     };
   };
   _debug?: {
-    cookiesUsed: boolean;
-    cookieLength: number;
-    cookiePreview: string | null;
+    method: string;
     responseStatus: number;
     requestTimestamp: string;
+    contentPreview: string;
   };
 }
 
 export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
-  const [freelancerCookies, setFreelancerCookies] = useState("");
 
   // Fetch user data from Freelancer API via our backend proxy with session cookies
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
@@ -76,8 +74,7 @@ export default function GetUserPage() {
     queryFn: async () => {
       const response = await fetch(`/api/freelancer-user/${userId}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'X-Freelancer-Cookies': freelancerCookies || document.cookie // Use provided cookies or fallback to browser cookies
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
       });
       
@@ -112,10 +109,10 @@ export default function GetUserPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              User Lookup
+              User Lookup with Browser Automation
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent>
             <div className="flex gap-4 items-end">
               <div className="flex-1">
                 <label htmlFor="userId" className="text-sm font-medium mb-2 block">
@@ -128,6 +125,9 @@ export default function GetUserPage() {
                   placeholder="Enter user ID (e.g., 34399089)"
                   data-testid="input-user-id"
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Uses Puppeteer browser automation to fetch data with full context
+                </p>
               </div>
               <Button 
                 onClick={handleFetchUser} 
@@ -136,23 +136,6 @@ export default function GetUserPage() {
               >
                 {isLoading ? "Loading..." : "Fetch User"}
               </Button>
-            </div>
-            
-            <div className="border-t pt-4">
-              <label htmlFor="cookies" className="text-sm font-medium mb-2 block">
-                Freelancer.com Cookies (Optional - for authenticated data like email)
-              </label>
-              <textarea
-                id="cookies"
-                value={freelancerCookies}
-                onChange={(e) => setFreelancerCookies(e.target.value)}
-                placeholder="Paste your freelancer.com cookies here to get authenticated data..."
-                className="w-full h-24 text-xs font-mono p-2 border rounded resize-none"
-                data-testid="input-cookies"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                To get authenticated data: Go to freelancer.com → F12 → Console → type "document.cookie" → copy the result here
-              </p>
             </div>
           </CardContent>
         </Card>
@@ -214,10 +197,7 @@ export default function GetUserPage() {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                 <div>
-                  <strong>Cookies Used:</strong> {data._debug.cookiesUsed ? 'Yes' : 'No'}
-                </div>
-                <div>
-                  <strong>Cookie Length:</strong> {data._debug.cookieLength} characters
+                  <strong>Method:</strong> {data._debug.method}
                 </div>
                 <div>
                   <strong>Response Status:</strong> {data._debug.responseStatus}
@@ -226,11 +206,11 @@ export default function GetUserPage() {
                   <strong>Request Time:</strong> {new Date(data._debug.requestTimestamp).toLocaleTimeString()}
                 </div>
               </div>
-              {data._debug.cookiePreview && (
+              {data._debug.contentPreview && (
                 <div className="mt-3">
-                  <strong>Cookie Preview:</strong>
+                  <strong>Content Preview:</strong>
                   <pre className="bg-muted p-2 rounded text-xs font-mono mt-1 overflow-auto">
-                    {data._debug.cookiePreview}
+                    {data._debug.contentPreview}
                   </pre>
                 </div>
               )}
