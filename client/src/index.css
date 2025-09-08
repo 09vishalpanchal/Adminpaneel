@@ -9,7 +9,7 @@
   --card-foreground: hsl(220, 9%, 9%);
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(220, 9%, 9%);
-  --primary: hsl(220, 13%, 18%);
+  --primary: hsl(217, 91%, 60%);
   --primary-foreground: hsl(210, 20%, 98%);
   --secondary: hsl(220, 9%, 42%);
   --secondary-foreground: hsl(220, 9%, 95%);
@@ -38,17 +38,26 @@
   --font-sans: 'Inter', system-ui, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
-  --radius: 0.5rem;
-  --shadow-2xs: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00);
-  --shadow-xs: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00);
-  --shadow-sm: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00), 0px 1px 2px -1px hsl(217, 91%, 60% / 0.00);
-  --shadow: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00), 0px 1px 2px -1px hsl(217, 91%, 60% / 0.00);
-  --shadow-md: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00), 0px 2px 4px -1px hsl(217, 91%, 60% / 0.00);
-  --shadow-lg: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00), 0px 4px 6px -1px hsl(217, 91%, 60% / 0.00);
-  --shadow-xl: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00), 0px 8px 10px -1px hsl(217, 91%, 60% / 0.00);
-  --shadow-2xl: 0px 2px 0px 0px hsl(217, 91%, 60% / 0.00);
+  --radius: 0.75rem;
+  --shadow-2xs: 0px 1px 2px 0px hsl(0, 0%, 0% / 0.05);
+  --shadow-xs: 0px 1px 3px 0px hsl(0, 0%, 0% / 0.1);
+  --shadow-sm: 0px 1px 3px 0px hsl(0, 0%, 0% / 0.1), 0px 1px 2px -1px hsl(0, 0%, 0% / 0.1);
+  --shadow: 0px 4px 6px -1px hsl(0, 0%, 0% / 0.1), 0px 2px 4px -2px hsl(0, 0%, 0% / 0.1);
+  --shadow-md: 0px 10px 15px -3px hsl(0, 0%, 0% / 0.1), 0px 4px 6px -4px hsl(0, 0%, 0% / 0.1);
+  --shadow-lg: 0px 20px 25px -5px hsl(0, 0%, 0% / 0.1), 0px 8px 10px -6px hsl(0, 0%, 0% / 0.1);
+  --shadow-xl: 0px 25px 50px -12px hsl(0, 0%, 0% / 0.25);
+  --shadow-2xl: 0px 25px 50px -12px hsl(0, 0%, 0% / 0.25);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
+  
+  /* Admin specific colors */
+  --admin-bg: hsl(220, 14%, 96%);
+  --admin-card-bg: hsl(0, 0%, 100%);
+  --admin-header-bg: hsl(0, 0%, 100%);
+  --admin-nav-hover: hsl(217, 91%, 95%);
+  --admin-nav-active: hsl(217, 91%, 60%);
+  --admin-gradient-from: hsl(217, 91%, 60%);
+  --admin-gradient-to: hsl(227, 100%, 70%);
 }
 
 .dark {
@@ -58,8 +67,8 @@
   --card-foreground: hsl(220, 9%, 95%);
   --popover: hsl(220, 13%, 18%);
   --popover-foreground: hsl(220, 9%, 95%);
-  --primary: hsl(210, 20%, 98%);
-  --primary-foreground: hsl(220, 13%, 18%);
+  --primary: hsl(217, 91%, 60%);
+  --primary-foreground: hsl(210, 20%, 98%);
   --secondary: hsl(220, 9%, 42%);
   --secondary-foreground: hsl(220, 9%, 95%);
   --muted: hsl(220, 13%, 18%);
@@ -68,17 +77,26 @@
   --accent-foreground: hsl(210, 20%, 98%);
   --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(210, 20%, 98%);
-  --border: hsl(220, 13%, 18%);
-  --input: hsl(220, 13%, 18%);
+  --border: hsl(220, 13%, 25%);
+  --input: hsl(220, 13%, 25%);
   --ring: hsl(217, 91%, 60%);
-  --sidebar: hsl(220, 13%, 18%);
+  --sidebar: hsl(220, 13%, 15%);
   --sidebar-foreground: hsl(220, 9%, 95%);
   --sidebar-primary: hsl(217, 91%, 60%);
   --sidebar-primary-foreground: hsl(210, 20%, 98%);
   --sidebar-accent: hsl(217, 91%, 60%);
   --sidebar-accent-foreground: hsl(210, 20%, 98%);
-  --sidebar-border: hsl(220, 13%, 18%);
+  --sidebar-border: hsl(220, 13%, 25%);
   --sidebar-ring: hsl(217, 91%, 60%);
+  
+  /* Admin dark theme colors */
+  --admin-bg: hsl(220, 9%, 9%);
+  --admin-card-bg: hsl(220, 13%, 15%);
+  --admin-header-bg: hsl(220, 13%, 15%);
+  --admin-nav-hover: hsl(220, 13%, 25%);
+  --admin-nav-active: hsl(217, 91%, 60%);
+  --admin-gradient-from: hsl(217, 91%, 60%);
+  --admin-gradient-to: hsl(227, 100%, 70%);
 }
 
 @layer base {
