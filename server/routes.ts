@@ -812,12 +812,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             });
             
             // Create a fresh page for this session
-            const page = await browser.newPage();
-            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+            let authPage = await browser.newPage();
+            await authPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
             
             // Navigate to Freelancer.com to establish session
             console.log('Navigating to Freelancer.com to establish session');
-            await page.goto('https://www.freelancer.com/dashboard', { 
+            await authPage.goto('https://www.freelancer.com/dashboard', { 
               waitUntil: 'networkidle2',
               timeout: 30000 
             });
@@ -826,7 +826,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await new Promise(resolve => setTimeout(resolve, 3000));
             
             // Try to detect login status by checking for cookies
-            const cookies = await page.cookies();
+            const cookies = await authPage.cookies();
             const hasAuthCookies = cookies.some(cookie => 
               cookie.name.includes('session') || 
               cookie.name.includes('auth') || 
@@ -840,26 +840,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.log('No auth cookies found - user may need to login');
             }
             
-            // Important: Re-assign the page variable so it's used in the API calls
-            // Close the old page if it exists and create a new one to avoid detached frame issues
-            await page.close();
-            const newPage = await browser.newPage();
-            await newPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+            // Close the auth page and apply cookies to the main page
+            await authPage.close();
             
-            // Set the cookies on the new page
+            // Set the cookies on the main page
             for (const cookie of cookies) {
-              await newPage.setCookie(cookie);
+              await page.setCookie(cookie);
             }
-            
-            // Update the page reference
-            page = newPage;
             
           } catch (error) {
             console.log('Failed to connect to existing session, using fresh browser:', error instanceof Error ? error.message : String(error));
-            
-            // Fallback: create a fresh page with the original browser
-            const page = await browser.newPage();
-            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
           }
         }
         
