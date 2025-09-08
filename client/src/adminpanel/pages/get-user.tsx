@@ -61,12 +61,20 @@ export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
 
-  // Fetch user data from Freelancer API
+  // Fetch user data from Freelancer API with cookies
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
     queryKey: ["/api/freelancer-user", userId],
     queryFn: async () => {
       const response = await fetch(
-        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`
+        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`,
+        {
+          method: 'GET',
+          credentials: 'include', // This will include cookies from your browser session
+          headers: {
+            'Accept': 'application/json',
+            'User-Agent': 'Mozilla/5.0 (compatible; FreelancerAPI/1.0)',
+          },
+        }
       );
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
