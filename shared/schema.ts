@@ -74,6 +74,36 @@ export const myLeads = pgTable("my_leads", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const visitors = pgTable("visitors", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  // Visitor Detection Data
+  ipAddress: text("ip_address").notNull(),
+  location: jsonb("location"), // { city, country, region, etc. }
+  userAgent: text("user_agent"),
+  deviceInfo: jsonb("device_info"), // { browser, os, device type, etc. }
+  // Status and Management
+  status: text("status").default("online"), // online, offline
+  lastSeen: timestamp("last_seen").defaultNow(),
+  sessionId: text("session_id"), // WebSocket session ID
+  // Chat state
+  hasUnreadMessages: boolean("has_unread_messages").default(false),
+  lastMessageAt: timestamp("last_message_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const chatMessages = pgTable("chat_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  visitorId: varchar("visitor_id").references(() => visitors.id).notNull(),
+  // Message content
+  message: text("message").notNull(),
+  senderType: text("sender_type").notNull(), // 'visitor' or 'admin'
+  senderUserId: varchar("sender_user_id").references(() => users.id), // Only for admin messages
+  // Status tracking
+  isRead: boolean("is_read").default(false),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -114,6 +144,17 @@ export const insertMyLeadSchema = createInsertSchema(myLeads).omit({
   updatedAt: true,
 });
 
+export const insertVisitorSchema = createInsertSchema(visitors).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  createdAt: true,
+  readAt: true,
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
@@ -123,5 +164,9 @@ export type FlClient = typeof flClients.$inferSelect;
 export type InsertFlClient = z.infer<typeof insertFlClientSchema>;
 export type MyLead = typeof myLeads.$inferSelect;
 export type InsertMyLead = z.infer<typeof insertMyLeadSchema>;
+export type Visitor = typeof visitors.$inferSelect;
+export type InsertVisitor = z.infer<typeof insertVisitorSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
