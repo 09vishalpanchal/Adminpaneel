@@ -153,18 +153,48 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* Raw API Response Display */}
+        {/* API Response Display */}
         {data && (
           <Card>
             <CardHeader>
-              <CardTitle>Complete API Response (Testing)</CardTitle>
+              <CardTitle>API Response Data</CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="bg-muted p-4 rounded-lg overflow-auto max-h-[600px] text-sm">
-                <code data-testid="text-api-response">
-                  {JSON.stringify(data, null, 2)}
-                </code>
-              </pre>
+              <div className="space-y-4">
+                <div className="text-sm text-muted-foreground">
+                  Raw API Response from: https://www.freelancer.com/api/users/0.1/users
+                </div>
+                <pre className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg overflow-auto max-h-[800px] text-xs font-mono border">
+                  <code data-testid="text-api-response">
+                    {JSON.stringify(data, null, 2)}
+                  </code>
+                </pre>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Quick Data Summary */}
+        {data && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Data Overview</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <strong>Status:</strong> {data.status || 'N/A'}
+                </div>
+                <div>
+                  <strong>Request ID:</strong> {data.request_id || 'N/A'}
+                </div>
+                <div>
+                  <strong>Users Count:</strong> {Object.keys(data.result?.users || {}).length}
+                </div>
+                <div>
+                  <strong>Response Size:</strong> {JSON.stringify(data).length} characters
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
