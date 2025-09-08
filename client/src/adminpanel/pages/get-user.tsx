@@ -61,10 +61,25 @@ interface ApiResponse {
 export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
+  const [freelancerCookies, setFreelancerCookies] = useState("");
 
-  // Fetch user data from Freelancer API via our backend proxy
+  // Fetch user data from Freelancer API via our backend proxy with session cookies
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
     queryKey: ["/api/freelancer-user", userId],
+    queryFn: async () => {
+      const response = await fetch(`/api/freelancer-user/${userId}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'X-Freelancer-Cookies': freelancerCookies || document.cookie // Use provided cookies or fallback to browser cookies
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      return response.json();
+    },
     enabled: shouldFetch,
   });
 
@@ -93,7 +108,7 @@ export default function GetUserPage() {
               User Lookup
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <div className="flex gap-4 items-end">
               <div className="flex-1">
                 <label htmlFor="userId" className="text-sm font-medium mb-2 block">
@@ -114,6 +129,23 @@ export default function GetUserPage() {
               >
                 {isLoading ? "Loading..." : "Fetch User"}
               </Button>
+            </div>
+            
+            <div className="border-t pt-4">
+              <label htmlFor="cookies" className="text-sm font-medium mb-2 block">
+                Freelancer.com Cookies (Optional - for authenticated data like email)
+              </label>
+              <textarea
+                id="cookies"
+                value={freelancerCookies}
+                onChange={(e) => setFreelancerCookies(e.target.value)}
+                placeholder="Paste your freelancer.com cookies here to get authenticated data..."
+                className="w-full h-24 text-xs font-mono p-2 border rounded resize-none"
+                data-testid="input-cookies"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                To get authenticated data: Go to freelancer.com → F12 → Console → type "document.cookie" → copy the result here
+              </p>
             </div>
           </CardContent>
         </Card>

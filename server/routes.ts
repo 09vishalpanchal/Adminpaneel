@@ -757,25 +757,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Freelancer user API proxy endpoint
+  // Freelancer user API proxy endpoint with session forwarding
   app.get("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
     try {
       const { userId } = req.params;
+      const freelancerCookies = req.headers['x-freelancer-cookies'] as string;
       
       console.log(`Fetching Freelancer user: ${userId}`);
+      console.log(`Forwarding cookies: ${freelancerCookies ? 'Yes' : 'No'}`);
       
-      // Fetch from Freelancer API with proper headers
+      // Prepare headers for Freelancer API
+      const headers: Record<string, string> = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+        'Referer': 'https://www.freelancer.com/'
+      };
+
+      // Add cookies if provided
+      if (freelancerCookies) {
+        headers['Cookie'] = freelancerCookies;
+      }
+      
+      // Fetch from Freelancer API with user's session
       const response = await fetch(
         `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`,
-        {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-            'Accept': 'application/json, text/plain, */*',
-            'Accept-Language': 'en-US,en;q=0.9',
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache',
-          }
-        }
+        { headers }
       );
 
       console.log(`Freelancer API response status: ${response.status}`);
