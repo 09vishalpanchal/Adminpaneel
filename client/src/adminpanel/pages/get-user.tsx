@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AdminLayout } from "@/adminpanel/components/admin-layout";
 import { apiRequest } from "../../lib/queryClient";
@@ -69,6 +69,16 @@ export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
   const [freelancerCookies, setFreelancerCookies] = useState("");
+  const [cookiesSaved, setCookiesSaved] = useState(false);
+
+  // Load saved cookies on component mount
+  useEffect(() => {
+    const savedCookies = localStorage.getItem('freelancer_session_cookies');
+    if (savedCookies) {
+      setFreelancerCookies(savedCookies);
+      setCookiesSaved(true);
+    }
+  }, []);
 
   // Fetch user data from Freelancer API via our backend proxy
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
@@ -83,8 +93,19 @@ export default function GetUserPage() {
   });
 
   const handleFetchUser = () => {
+    // Save cookies to localStorage if provided
+    if (freelancerCookies && freelancerCookies.length > 50) {
+      localStorage.setItem('freelancer_session_cookies', freelancerCookies);
+      setCookiesSaved(true);
+    }
     setShouldFetch(true);
     refetch();
+  };
+
+  const handleClearCookies = () => {
+    localStorage.removeItem('freelancer_session_cookies');
+    setFreelancerCookies("");
+    setCookiesSaved(false);
   };
 
   const user = data?.result?.users?.[userId];
@@ -131,24 +152,41 @@ export default function GetUserPage() {
             </div>
             
             <div className="border-t pt-4">
-              <label htmlFor="cookies" className="text-sm font-medium mb-2 block">
-                Your Freelancer.com Session Cookies (Required for Email Access)
-              </label>
-              <textarea
-                id="cookies"
-                value={freelancerCookies}
-                onChange={(e) => setFreelancerCookies(e.target.value)}
-                placeholder="Paste your freelancer.com cookies here to get authenticated data including email..."
-                className="w-full h-24 text-xs font-mono p-2 border rounded resize-none"
-                data-testid="input-cookies"
-              />
-              <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                <p><strong>To get your session cookies:</strong></p>
-                <p>1. Open freelancer.com in your browser (make sure you're logged in)</p>
-                <p>2. Press F12 → Go to Console tab</p>
-                <p>3. Type: <code className="bg-gray-100 px-1 rounded">document.cookie</code> and press Enter</p>
-                <p>4. Copy the entire result and paste it here</p>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="cookies" className="text-sm font-medium">
+                  Session Cookies {cookiesSaved && <Badge className="ml-2" variant="secondary">Auto-Saved</Badge>}
+                </label>
+                {cookiesSaved && (
+                  <Button variant="outline" size="sm" onClick={handleClearCookies}>
+                    Clear Saved Cookies
+                  </Button>
+                )}
               </div>
+              
+              {!cookiesSaved ? (
+                <>
+                  <textarea
+                    id="cookies"
+                    value={freelancerCookies}
+                    onChange={(e) => setFreelancerCookies(e.target.value)}
+                    placeholder="Paste your freelancer.com cookies here (one-time setup)..."
+                    className="w-full h-20 text-xs font-mono p-2 border rounded resize-none"
+                    data-testid="input-cookies"
+                  />
+                  <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                    <p><strong>One-time setup:</strong> Go to freelancer.com → F12 → Console → type <code className="bg-gray-100 px-1 rounded">document.cookie</code></p>
+                  </div>
+                </>
+              ) : (
+                <div className="bg-green-50 border border-green-200 rounded p-3">
+                  <p className="text-sm text-green-800">
+                    ✅ Session cookies are saved and will be used automatically for authentication
+                  </p>
+                  <p className="text-xs text-green-600 mt-1">
+                    No need to copy-paste cookies again. Just enter user ID and click fetch!
+                  </p>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
