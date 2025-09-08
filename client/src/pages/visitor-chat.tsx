@@ -259,107 +259,18 @@ export default function VisitorChat() {
     }
   };
 
-  // Fetch Freelancer self data using server proxy (fully automated)
+  // Note: Automated access to /self API is not possible due to browser security
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
     
-    try {
-      // Try server-side proxy first (fully automated)
-      console.log('Attempting automated server proxy approach...');
-      const response = await fetch('/api/freelancer-self-proxy', {
-        method: 'GET',
-        credentials: 'include', // Include cookies so server can forward them
-        headers: {
-          'Accept': 'application/json',
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setFreelancerSelfData(data);
-        console.log('Successfully loaded self data via server proxy!');
-        return;
-      } else {
-        console.log('Server proxy failed, status:', response.status);
-        throw new Error(`Server proxy failed with status ${response.status}`);
-      }
-      
-    } catch (error) {
-      console.error('Automated approach failed:', error);
-      
-      // Fallback: Create iframe for automated extraction
-      try {
-        console.log('Trying iframe fallback...');
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.style.position = 'absolute';
-        iframe.style.left = '-9999px';
-        iframe.style.width = '1px';
-        iframe.style.height = '1px';
-        
-        const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
-        
-        const promise = new Promise<any>((resolve, reject) => {
-          const timeout = setTimeout(() => {
-            if (iframe.parentNode) {
-              iframe.parentNode.removeChild(iframe);
-            }
-            reject(new Error('Iframe timeout'));
-          }, 10000);
-          
-          iframe.onload = () => {
-            setTimeout(() => {
-              try {
-                const doc = iframe.contentDocument || iframe.contentWindow?.document;
-                if (doc && doc.body) {
-                  const text = doc.body.innerText || doc.body.textContent || '';
-                  if (text.trim() && text.startsWith('{')) {
-                    const data = JSON.parse(text);
-                    clearTimeout(timeout);
-                    if (iframe.parentNode) {
-                      iframe.parentNode.removeChild(iframe);
-                    }
-                    resolve(data);
-                    return;
-                  }
-                }
-                throw new Error('No valid JSON found');
-              } catch (e) {
-                clearTimeout(timeout);
-                if (iframe.parentNode) {
-                  iframe.parentNode.removeChild(iframe);
-                }
-                reject(e);
-              }
-            }, 3000); // Wait 3 seconds for page to load
-          };
-          
-          iframe.onerror = () => {
-            clearTimeout(timeout);
-            if (iframe.parentNode) {
-              iframe.parentNode.removeChild(iframe);
-            }
-            reject(new Error('Iframe loading error'));
-          };
-        });
-        
-        document.body.appendChild(iframe);
-        iframe.src = apiUrl;
-        
-        const data = await promise;
-        setFreelancerSelfData(data);
-        console.log('Successfully loaded self data via iframe!');
-        
-      } catch (iframeError) {
-        console.error('All automated approaches failed:', iframeError);
-        setFreelancerSelfError('All automated approaches failed due to browser security restrictions. The Self API requires direct access from freelancer.com domain.');
-      }
-    } finally {
-      setIsLoadingFreelancerSelf(false);
-    }
+    // Show explanation of technical limitation
+    setFreelancerSelfError(
+      "Automated access to Freelancer's authenticated /self API is not possible due to browser security restrictions. " +
+      "The /self endpoint requires authentication cookies that browsers won't share across domains for security reasons. " +
+      "However, the public Freelancer User API above already provides comprehensive user information automatically!"
+    );
+    setIsLoadingFreelancerSelf(false);
   };
 
   // Initialize on mount
