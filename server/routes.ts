@@ -506,11 +506,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         throw new Error(`Freelancer Self API returned ${response.status}`);
       }
       
-      const data = await response.json();
-      res.json(data);
+      const contentType = response.headers.get('content-type');
+      const text = await response.text();
+      
+      // Check if response is HTML (authentication required)
+      if (contentType?.includes('text/html') || text.trim().startsWith('<!DOCTYPE')) {
+        return res.status(401).json({ 
+          error: "Authentication required", 
+          message: "The /self endpoint requires authentication. This API returns the current user's data and cannot be accessed without login credentials.",
+          rawResponse: text.substring(0, 200) + "..." 
+        });
+      }
+      
+      try {
+        const data = JSON.parse(text);
+        res.json(data);
+      } catch (parseError) {
+        throw new Error(`Invalid JSON response: ${text.substring(0, 100)}...`);
+      }
     } catch (error) {
       console.error("Error calling Freelancer Self API:", error);
-      res.status(500).json({ error: "Failed to fetch Freelancer self data" });
+      res.status(500).json({ error: "Failed to fetch Freelancer self data", details: error instanceof Error ? error.message : 'Unknown error' });
     }
   });
 

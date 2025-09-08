@@ -417,14 +417,14 @@ export default function VisitorChat() {
                   </div>
                 ) : freelancerSelfError ? (
                   <div className="text-center py-8">
-                    <p className="text-red-600 dark:text-red-400">Error: {freelancerSelfError}</p>
-                    <Button 
-                      onClick={fetchFreelancerSelfData} 
-                      className="mt-4"
-                      data-testid="button-retry-self-api"
-                    >
-                      Retry
-                    </Button>
+                    <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
+                      <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-2">Authentication Required</h4>
+                      <p className="text-yellow-700 dark:text-yellow-300 text-sm mb-4">
+                        The Freelancer Self API endpoint requires authentication to access user-specific data. 
+                        This endpoint would normally return the authenticated user's personal information.
+                      </p>
+                      <p className="text-red-600 dark:text-red-400 text-sm">Error: {freelancerSelfError}</p>
+                    </div>
                   </div>
                 ) : freelancerSelfData ? (
                   <div className="space-y-4">
