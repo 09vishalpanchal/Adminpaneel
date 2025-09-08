@@ -31,6 +31,9 @@ export default function VisitorChat() {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
+  const [freelancerData, setFreelancerData] = useState<any>(null);
+  const [isLoadingFreelancer, setIsLoadingFreelancer] = useState(false);
+  const [freelancerError, setFreelancerError] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -235,9 +238,28 @@ export default function VisitorChat() {
     }
   }, [visitor]);
 
+  // Fetch Freelancer user data
+  const fetchFreelancerData = async () => {
+    setIsLoadingFreelancer(true);
+    setFreelancerError(null);
+    try {
+      const response = await fetch('/api/freelancer-user');
+      if (!response.ok) {
+        throw new Error('Failed to fetch data');
+      }
+      const data = await response.json();
+      setFreelancerData(data);
+    } catch (error) {
+      setFreelancerError(error instanceof Error ? error.message : 'Unknown error');
+    } finally {
+      setIsLoadingFreelancer(false);
+    }
+  };
+
   // Initialize on mount
   useEffect(() => {
     initializeVisitor();
+    fetchFreelancerData();
 
     // Cleanup on unmount
     return () => {
@@ -294,6 +316,68 @@ export default function VisitorChat() {
             </Card>
           </div>
           
+          {/* Freelancer API Response Section */}
+          <div className="mt-16">
+            <Card className="max-w-4xl mx-auto p-8 border-0 shadow-xl">
+              <CardHeader>
+                <CardTitle className="text-2xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent text-center">
+                  Freelancer API Response
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isLoadingFreelancer ? (
+                  <div className="text-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                    <p className="mt-4 text-gray-600 dark:text-gray-300">Loading user data...</p>
+                  </div>
+                ) : freelancerError ? (
+                  <div className="text-center py-8">
+                    <p className="text-red-600 dark:text-red-400">Error: {freelancerError}</p>
+                    <Button 
+                      onClick={fetchFreelancerData} 
+                      className="mt-4"
+                      data-testid="button-retry-api"
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : freelancerData ? (
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                      <h3 className="font-semibold mb-2">Raw API Response:</h3>
+                      <pre className="text-sm overflow-auto max-h-96 bg-white dark:bg-gray-900 p-4 rounded border">
+                        {JSON.stringify(freelancerData, null, 2)}
+                      </pre>
+                    </div>
+                    {freelancerData.result && freelancerData.result.users && (
+                      <div className="grid gap-4">
+                        {Object.values(freelancerData.result.users).map((user: any, index: number) => (
+                          <div key={index} className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                            <h4 className="font-semibold text-lg mb-2">
+                              {user.display_name || user.username || 'Unknown User'}
+                            </h4>
+                            <div className="grid md:grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <p><strong>User ID:</strong> {user.id}</p>
+                                <p><strong>Username:</strong> {user.username}</p>
+                                <p><strong>Status:</strong> {user.status?.online ? 'Online' : 'Offline'}</p>
+                              </div>
+                              <div>
+                                <p><strong>Country:</strong> {user.location?.country?.name}</p>
+                                <p><strong>Timezone:</strong> {user.timezone?.name}</p>
+                                <p><strong>Member Since:</strong> {user.registration_date ? new Date(user.registration_date * 1000).toLocaleDateString() : 'N/A'}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </CardContent>
+            </Card>
+          </div>
+
           {/* Email Signup Section */}
           <div className="mt-16 text-center">
             <Card className="max-w-md mx-auto p-8 border-0 shadow-xl bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-purple-900">
