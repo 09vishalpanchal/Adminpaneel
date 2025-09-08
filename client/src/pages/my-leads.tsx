@@ -6,7 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp, X, Download, Paperclip } from "lucide-react";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 import type { MyLead } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { AdminLayout } from "@/components/admin-layout";
@@ -22,6 +24,13 @@ interface SocialMediaUrl {
 interface AdditionalInfo {
   label: string;
   value: string;
+}
+
+interface Attachment {
+  name: string;
+  url: string;
+  type: string;
+  size: number;
 }
 
 export default function MyLeads() {
@@ -576,6 +585,7 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
     note: lead?.note || '',
     socialMediaUrls: (lead?.socialMediaUrls as SocialMediaUrl[]) || [{ name: '', url: '' }],
     additionalInfo: (lead?.additionalInfo as AdditionalInfo[]) || [{ label: '', value: '' }],
+    attachments: (lead?.attachments as Attachment[]) || [],
   });
   
   const { toast } = useToast();
@@ -592,6 +602,7 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
         ...data,
         socialMediaUrls: data.socialMediaUrls.filter((sm: SocialMediaUrl) => sm.name.trim() || sm.url.trim()),
         additionalInfo: data.additionalInfo.filter((info: AdditionalInfo) => info.label.trim() || info.value.trim()),
+        attachments: data.attachments,
       };
       
       return apiRequest(method, endpoint, cleanData);
@@ -654,6 +665,54 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
         i === index ? { ...info, [field]: value } : info
       )
     }));
+  };
+
+  // File upload functions
+  const handleGetUploadParameters = async () => {
+    const response = await apiRequest('POST', '/api/objects/upload');
+    return {
+      method: 'PUT' as const,
+      url: response.uploadURL,
+    };
+  };
+
+  const handleFileUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    result.successful.forEach((file) => {
+      const newAttachment: Attachment = {
+        name: file.name || 'Unknown file',
+        url: file.uploadURL || '',
+        type: file.type || 'unknown',
+        size: file.size || 0,
+      };
+      
+      setFormData(prev => ({
+        ...prev,
+        attachments: [...prev.attachments, newAttachment]
+      }));
+    });
+    
+    if (result.successful.length > 0) {
+      toast({ title: `${result.successful.length} file(s) uploaded successfully` });
+    }
+  };
+
+  const removeAttachment = (index: number) => {
+    setFormData(prev => ({
+      ...prev,
+      attachments: prev.attachments.filter((_, i) => i !== index)
+    }));
+  };
+
+  const downloadAttachment = (attachment: Attachment) => {
+    window.open(attachment.url, '_blank');
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   return (
@@ -845,6 +904,69 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Attachments */}
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-semibold">Attachments</h3>
+          <ObjectUploader
+            maxNumberOfFiles={5}
+            maxFileSize={10485760} // 10MB
+            onGetUploadParameters={handleGetUploadParameters}
+            onComplete={handleFileUploadComplete}
+            buttonClassName="h-9"
+          >
+            <Paperclip className="w-4 h-4 mr-2" />
+            Upload Files
+          </ObjectUploader>
+        </div>
+        
+        {formData.attachments.length > 0 && (
+          <div className="space-y-2">
+            {formData.attachments.map((attachment, index) => (
+              <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                <div className="flex items-center space-x-3">
+                  <Paperclip className="w-4 h-4 text-gray-500" />
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{attachment.name}</p>
+                    <p className="text-xs text-gray-500">
+                      {formatFileSize(attachment.size)} • {attachment.type}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => downloadAttachment(attachment)}
+                    data-testid={`button-download-attachment-${index}`}
+                  >
+                    <Download className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => removeAttachment(index)}
+                    data-testid={`button-remove-attachment-${index}`}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        
+        {formData.attachments.length === 0 && (
+          <div className="text-center py-8 text-gray-500 border border-dashed border-gray-300 rounded-lg">
+            <Paperclip className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+            <p className="text-sm">No attachments yet</p>
+            <p className="text-xs">Upload files using the button above</p>
+          </div>
+        )}
       </div>
 
       {/* Form Actions */}
