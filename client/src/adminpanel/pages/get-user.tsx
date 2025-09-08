@@ -56,6 +56,13 @@ interface ApiResponse {
       [key: string]: FreelancerUser;
     };
   };
+  _debug?: {
+    cookiesUsed: boolean;
+    cookieLength: number;
+    cookiePreview: string | null;
+    responseStatus: number;
+    requestTimestamp: string;
+  };
 }
 
 export default function GetUserPage() {
@@ -194,6 +201,39 @@ export default function GetUserPage() {
                   </code>
                 </pre>
               </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Debug Information */}
+        {data?._debug && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Debug Information</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <strong>Cookies Used:</strong> {data._debug.cookiesUsed ? 'Yes' : 'No'}
+                </div>
+                <div>
+                  <strong>Cookie Length:</strong> {data._debug.cookieLength} characters
+                </div>
+                <div>
+                  <strong>Response Status:</strong> {data._debug.responseStatus}
+                </div>
+                <div>
+                  <strong>Request Time:</strong> {new Date(data._debug.requestTimestamp).toLocaleTimeString()}
+                </div>
+              </div>
+              {data._debug.cookiePreview && (
+                <div className="mt-3">
+                  <strong>Cookie Preview:</strong>
+                  <pre className="bg-muted p-2 rounded text-xs font-mono mt-1 overflow-auto">
+                    {data._debug.cookiePreview}
+                  </pre>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}

@@ -766,6 +766,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`Fetching Freelancer user: ${userId}`);
       console.log(`Forwarding cookies: ${freelancerCookies ? 'Yes' : 'No'}`);
       
+      if (freelancerCookies) {
+        console.log(`Cookie details (first 200 chars): ${freelancerCookies.substring(0, 200)}`);
+        console.log(`Total cookie length: ${freelancerCookies.length} characters`);
+      }
+      
       // Prepare headers for Freelancer API
       const headers: Record<string, string> = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
@@ -804,7 +809,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Try to parse as JSON
       try {
         const data = JSON.parse(responseText);
-        res.json(data);
+        
+        // Add debug info to response
+        const responseWithDebug = {
+          ...data,
+          _debug: {
+            cookiesUsed: !!freelancerCookies,
+            cookieLength: freelancerCookies ? freelancerCookies.length : 0,
+            cookiePreview: freelancerCookies ? freelancerCookies.substring(0, 100) + '...' : null,
+            responseStatus: response.status,
+            requestTimestamp: new Date().toISOString()
+          }
+        };
+        
+        res.json(responseWithDebug);
       } catch (parseError) {
         console.error("Failed to parse Freelancer API response as JSON:", parseError);
         res.status(500).json({ 
