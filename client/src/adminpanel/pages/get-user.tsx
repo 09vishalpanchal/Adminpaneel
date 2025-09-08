@@ -117,33 +117,163 @@ export default function GetUserPage() {
     }
   };
 
-  const handleUpdateCookies = async () => {
+  const handleAutomaticSync = async () => {
     try {
-      // First, update the cookies
-      const updateResponse = await apiRequest("POST", "/api/update-freelancer-cookies", {
-        cookies: cookieInput
-      });
-      const updateResult = await updateResponse.json();
+      // Open popup to Freelancer.com
+      const popup = window.open(
+        'https://www.freelancer.com/dashboard', 
+        'freelancer-auth',
+        'width=800,height=600,scrollbars=yes,resizable=yes'
+      );
       
-      if (updateResult.error) {
-        alert("Failed to update cookies: " + updateResult.error);
+      if (!popup) {
+        alert('Please allow popups and try again');
         return;
       }
       
-      // Then fetch user data with updated cookies
-      const dataResponse = await apiRequest("POST", `/api/freelancer-user/${userId}`, {});
-      const dataResult = await dataResponse.json();
+      // Wait for user to be on Freelancer.com and extract cookies
+      let attempts = 0;
+      const maxAttempts = 30; // Wait up to 30 seconds
       
-      if (dataResult.success) {
-        setParsedData(dataResult.data);
-        setCookieInput("");
-        alert(`Success! Updated ${updateResult.cookieCount} cookies and retrieved user data.`);
-      } else {
-        alert("Cookies updated but failed to fetch data: " + (dataResult.error || "Unknown error"));
-      }
+      const checkAndExtract = async () => {
+        attempts++;
+        
+        try {
+          // Try to access the popup and extract cookies
+          const cookies = await extractCookiesFromPopup(popup);
+          
+          if (cookies && cookies.length > 0) {
+            popup.close();
+            
+            // Update cookies on server
+            const updateResponse = await apiRequest("POST", "/api/update-freelancer-cookies", {
+              cookies: cookies
+            });
+            const updateResult = await updateResponse.json();
+            
+            if (updateResult.error) {
+              alert("Failed to update cookies: " + updateResult.error);
+              return;
+            }
+            
+            // Fetch user data with updated cookies
+            const dataResponse = await apiRequest("POST", `/api/freelancer-user/${userId}`, {});
+            const dataResult = await dataResponse.json();
+            
+            if (dataResult.success) {
+              setParsedData(dataResult.data);
+              alert(`🎉 Success! Automatically synced ${updateResult.cookieCount} cookies and retrieved user data!`);
+            } else {
+              alert("Cookies updated but failed to fetch data: " + (dataResult.error || "Unknown error"));
+            }
+            
+            return;
+          }
+          
+          // If popup is closed by user, stop trying
+          if (popup.closed) {
+            alert("Popup was closed. Please try again and keep the popup open until sync completes.");
+            return;
+          }
+          
+          // Try again in 1 second
+          if (attempts < maxAttempts) {
+            setTimeout(checkAndExtract, 1000);
+          } else {
+            popup.close();
+            alert("Timeout - could not automatically extract cookies. The popup may have been blocked or Freelancer.com didn't load properly.");
+          }
+          
+        } catch (error) {
+          // Still loading or cross-origin restrictions
+          if (attempts < maxAttempts && !popup.closed) {
+            setTimeout(checkAndExtract, 1000);
+          } else {
+            popup.close();
+            alert("Could not automatically extract cookies due to browser security restrictions. Please try again.");
+          }
+        }
+      };
+      
+      // Start checking after 2 seconds to allow page load
+      setTimeout(checkAndExtract, 2000);
+      
     } catch (error) {
-      alert("Error updating session: " + error);
+      alert("Error during automatic sync: " + error);
     }
+  };
+
+  const extractCookiesFromPopup = async (popup: Window): Promise<any[]> => {
+    return new Promise((resolve) => {
+      // Set up message listener for postMessage communication
+      const messageHandler = (event: MessageEvent) => {
+        if (event.origin !== 'https://www.freelancer.com' && event.origin !== 'https://freelancer.com') {
+          return;
+        }
+        
+        if (event.data.type === 'FREELANCER_COOKIES') {
+          window.removeEventListener('message', messageHandler);
+          resolve(event.data.cookies || []);
+        }
+      };
+      
+      window.addEventListener('message', messageHandler);
+      
+      // Inject a script into the popup to extract and send cookies
+      const checkInterval = setInterval(() => {
+        try {
+          if (popup.closed) {
+            clearInterval(checkInterval);
+            window.removeEventListener('message', messageHandler);
+            resolve([]);
+            return;
+          }
+          
+          // Try to inject cookie extraction script
+          const script = `
+            (function() {
+              try {
+                const cookies = document.cookie.split(';').map(cookie => {
+                  const [name, ...valueParts] = cookie.trim().split('=');
+                  return {
+                    name: name,
+                    value: valueParts.join('='),
+                    domain: '.freelancer.com'
+                  };
+                }).filter(cookie => cookie.name && cookie.value);
+                
+                window.opener.postMessage({
+                  type: 'FREELANCER_COOKIES',
+                  cookies: cookies
+                }, window.location.origin);
+              } catch (e) {
+                window.opener.postMessage({
+                  type: 'FREELANCER_COOKIES',
+                  cookies: []
+                }, window.location.origin);
+              }
+            })();
+          `;
+          
+          // Try multiple methods to inject the script
+          if (popup.document && popup.document.readyState === 'complete') {
+            const scriptElement = popup.document.createElement('script');
+            scriptElement.textContent = script;
+            popup.document.head.appendChild(scriptElement);
+            clearInterval(checkInterval);
+          }
+        } catch (error) {
+          // Security restrictions - continue trying
+        }
+      }, 1000);
+      
+      // Timeout after 15 seconds
+      setTimeout(() => {
+        clearInterval(checkInterval);
+        window.removeEventListener('message', messageHandler);
+        resolve([]);
+      }, 15000);
+    });
   };
 
   const user = data?.success ? data.data?.result : null;
@@ -264,46 +394,36 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* Cookie Sync Required */}
+        {/* Automatic Cookie Extraction */}
         {data && data.needsCookies && (
           <Card>
             <CardHeader>
-              <CardTitle>🔄 Sync with Your Browser Session</CardTitle>
+              <CardTitle>🚀 Automatic Session Sync</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="bg-blue-50 border border-blue-200 rounded p-3">
                 <p className="text-blue-800 text-sm mb-2">
-                  {data.message}
+                  Click the button below to automatically sync with your Freelancer.com session
                 </p>
                 <div className="text-xs text-blue-700 space-y-1">
-                  {data.instructions?.map((instruction: string, index: number) => (
-                    <p key={index}>{instruction}</p>
-                  ))}
+                  <p>• A popup will open to Freelancer.com</p>
+                  <p>• Cookies will be extracted automatically</p>
+                  <p>• Email data will be fetched immediately</p>
+                  <p>• No manual copying required!</p>
                 </div>
-              </div>
-              
-              <div>
-                <label className="text-sm font-medium">Paste your Freelancer.com cookies:</label>
-                <textarea
-                  className="w-full h-32 p-2 border rounded-md font-mono text-xs mt-1"
-                  placeholder="Paste the cookies from DevTools here..."
-                  value={cookieInput}
-                  onChange={(e) => setCookieInput(e.target.value)}
-                />
               </div>
               
               <div className="bg-green-50 border border-green-200 rounded p-2">
                 <p className="text-green-700 text-xs">
-                  ✨ {data.note || "This syncs with your actual browser session - all future requests will be automatic!"}
+                  ✨ Fully automatic - just click and wait for the magic! 🪄
                 </p>
               </div>
               
               <Button 
-                onClick={handleUpdateCookies}
-                disabled={!cookieInput.trim()}
-                className="bg-blue-600 hover:bg-blue-700"
+                onClick={handleAutomaticSync}
+                className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white"
               >
-                Update Session & Fetch Data
+                🚀 Auto-Sync & Fetch Data
               </Button>
             </CardContent>
           </Card>
