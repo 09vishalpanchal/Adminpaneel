@@ -229,7 +229,7 @@ export default function VisitorsPage() {
                       >
                         <div className="flex justify-between items-start mb-2">
                           <div className="flex items-center gap-2">
-                            <div className={`w-3 h-3 rounded-full ${getStatusColor(visitor.status)}`} />
+                            <div className={`w-3 h-3 rounded-full ${getStatusColor(visitor.status || 'offline')}`} />
                             <span className="font-medium text-sm">
                               {visitor.location ? formatLocation(visitor.location) : 'Unknown Location'}
                             </span>
@@ -245,7 +245,7 @@ export default function VisitorsPage() {
                             <span>{visitor.ipAddress}</span>
                           </div>
                           <div className="flex items-center gap-1">
-                            {visitor.deviceInfo?.type === 'Mobile' ? (
+                            {(visitor.deviceInfo as any)?.type === 'Mobile' ? (
                               <Smartphone className="w-3 h-3" />
                             ) : (
                               <Monitor className="w-3 h-3" />
