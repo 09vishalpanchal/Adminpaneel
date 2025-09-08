@@ -69,6 +69,8 @@ export const myLeads = pgTable("my_leads", {
   note: text("note"),
   // Additional Info - array of {label, value} objects
   additionalInfo: jsonb("additional_info").default(sql`'[]'::jsonb`),
+  // Attachments - array of {name, url, type, size} objects
+  attachments: jsonb("attachments").default(sql`'[]'::jsonb`),
   userId: varchar("user_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
