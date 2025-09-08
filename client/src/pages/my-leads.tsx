@@ -304,6 +304,7 @@ export default function MyLeads() {
             const isExpanded = expandedLeads.has(lead.id);
             const socialMediaUrls = (lead.socialMediaUrls as SocialMediaUrl[]) || [];
             const additionalInfo = (lead.additionalInfo as AdditionalInfo[]) || [];
+            const attachments = (lead.attachments as Attachment[]) || [];
             
             return (
               <Card key={lead.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-l-blue-500 bg-gradient-to-r from-white to-slate-50/30">
@@ -463,6 +464,37 @@ export default function MyLeads() {
                                   <div key={index} className="flex justify-between items-center">
                                     <span className="text-gray-600">{info.label}:</span>
                                     <span className="text-gray-900 ml-2">{info.value}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Attachments */}
+                          {attachments.length > 0 && (
+                            <div>
+                              <h4 className="font-medium text-gray-900 mb-2">Attachments</h4>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                {attachments.map((attachment, index) => (
+                                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded border">
+                                    <div className="flex items-center space-x-2">
+                                      <Paperclip className="w-4 h-4 text-gray-500" />
+                                      <div>
+                                        <p className="text-sm font-medium text-gray-900 truncate">{attachment.name}</p>
+                                        <p className="text-xs text-gray-500">
+                                          {(attachment.size / 1024 / 1024).toFixed(2)} MB
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => window.open(attachment.url, '_blank')}
+                                      data-testid={`button-download-attachment-${lead.id}-${index}`}
+                                      className="hover:bg-blue-100 hover:text-blue-700"
+                                    >
+                                      <Download className="w-4 h-4" />
+                                    </Button>
                                   </div>
                                 ))}
                               </div>
