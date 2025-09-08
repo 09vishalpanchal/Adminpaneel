@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import Uppy from "@uppy/core";
 import { DashboardModal } from "@uppy/react";
@@ -64,6 +64,8 @@ export function ObjectUploader({
         maxFileSize,
       },
       autoProceed: false,
+      allowMultipleUploads: true,
+      onBeforeFileAdded: () => true,
     })
       .use(AwsS3, {
         shouldUseMultipart: false,
@@ -71,8 +73,18 @@ export function ObjectUploader({
       })
       .on("complete", (result) => {
         onComplete?.(result);
+        setShowModal(false); // Close modal after completion
       })
   );
+
+  // Cleanup Uppy instance on unmount to prevent global event interference
+  useEffect(() => {
+    return () => {
+      if (uppy) {
+        uppy.destroy();
+      }
+    };
+  }, [uppy]);
 
   return (
     <div>
@@ -85,6 +97,9 @@ export function ObjectUploader({
         open={showModal}
         onRequestClose={() => setShowModal(false)}
         proudlyDisplayPoweredByUppy={false}
+        disablePageScrollWhenModalOpen={true}
+        closeModalOnClickOutside={true}
+        disableLocalFiles={false}
       />
     </div>
   );

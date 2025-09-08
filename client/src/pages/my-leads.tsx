@@ -650,7 +650,22 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     saveMutation.mutate(formData);
+  };
+
+  // Prevent accidental keyboard shortcuts from triggering file browser
+  const handleFormKeyDown = (e: React.KeyboardEvent) => {
+    // Prevent Ctrl+O or Cmd+O from opening file dialog
+    if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    // Prevent other shortcuts that might interfere
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'u' || e.key === 'i')) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   };
 
   const addSocialMediaUrl = () => {
@@ -748,7 +763,7 @@ function LeadForm({ lead, onSuccess }: { lead?: MyLead; onSuccess: () => void })
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className="space-y-6">
       {/* Contact Details */}
       <div>
         <h3 className="text-lg font-semibold mb-4">Contact Details</h3>
