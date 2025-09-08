@@ -1,0 +1,98 @@
+{
+  "status": "success",
+  "result": {
+    "id": 34399089,
+    "username": "devwpdeveloper",
+    "suspended": false,
+    "closed": false,
+    "avatar": "/ppic/271037655/logo/34399089/profile_logo_34399089.jpg",
+    "email": "devwpdeveloper@gmail.com",
+    "hourly_rate": 5,
+    "registration_date": 1557339047,
+    "limited_account": false,
+    "display_name": "devwpdeveloper",
+    "tagline": "✅WORDPRESS ✅WOOCOMMERCE ✅SHOPIFY ✅PHP",
+    "location": {
+      "country": {
+        "name": "India",
+        "flag_url": "/img/flags/png/in.png",
+        "code": "in",
+        "highres_flag_url": "/img/flags/highres_png/india.png",
+        "flag_url_cdn": "//cdn2.f-cdn.com/img/flags/png/in.png",
+        "highres_flag_url_cdn": "//cdn3.f-cdn.com/img/flags/highres_png/india.png"
+      },
+      "city": "Tonk",
+      "latitude": 26.912,
+      "longitude": 75.787,
+      "vicinity": "Jaipur",
+      "administrative_area": "Rajasthan"
+    },
+    "avatar_large": "/ppic/271037654/logo/34399089/m2ljT/profile_logo_SKTQE_6585256ceafed4d85dd9b1735df0ad63.jpg",
+    "role": "freelancer",
+    "chosen_role": "freelancer",
+    "status": {
+      "email_verified": true
+    },
+    "avatar_cdn": "//cdn5.f-cdn.com/ppic/271037655/logo/34399089/profile_logo_34399089.jpg",
+    "avatar_large_cdn": "//cdn2.f-cdn.com/ppic/271037654/logo/34399089/m2ljT/profile_logo_SKTQE_6585256ceafed4d85dd9b1735df0ad63.jpg",
+    "primary_currency": {
+      "id": 11,
+      "code": "INR",
+      "sign": "₹",
+      "name": "Indian Rupee",
+      "exchange_rate": 0.011361,
+      "country": "IN"
+    },
+    "primary_language": "en",
+    "true_location": {
+      "country": {
+        "name": "India"
+      },
+      "city": "Tonk",
+      "latitude": 26.912,
+      "longitude": 75.787,
+      "vicinity": "Jaipur",
+      "administrative_area": "Rajasthan"
+    },
+    "first_name": "Devendra",
+    "last_name": "Bhardwaj",
+    "public_name": "Devendra B.",
+    "address": {
+      "address1": "S/o Bhagwan sahay sharma",
+      "address2": "Talito ki gali,  Vallage - Bhasu, Teh.- Todaraisingh",
+      "city": "Tonk",
+      "state_code": "Rrajasthan",
+      "zip": "304505",
+      "country": "India"
+    },
+    "company": "",
+    "pool_ids": [],
+    "enterprise_ids": [],
+    "date_of_birth": {
+      "day": 1,
+      "month": 1,
+      "year": 1992
+    },
+    "escrowcom_account_linked": true,
+    "escrowcom_interaction_required": false,
+    "freelancer_verified_status": "accepted",
+    "secure_phone": {
+      "phone_number": "8233107604",
+      "country_code": "91",
+      "country": "IN"
+    },
+    "enterprises": [],
+    "timezone": {
+      "id": 403,
+      "country": "IN",
+      "timezone": "Asia/Kolkata",
+      "offset": 5.5
+    },
+    "oauth_password_credentials_allowed": false,
+    "registration_completed": true,
+    "is_profile_visible": true,
+    "avatar_xlarge": "/ppic/271037653/logo/34399089/m2ljT/CROPPED_profile_logo_SKTQE_6585256ceafed4d85dd9b1735df0ad63.jpg",
+    "avatar_xlarge_cdn": "//cdn2.f-cdn.com/ppic/271037653/logo/34399089/m2ljT/CROPPED_profile_logo_SKTQE_6585256ceafed4d85dd9b1735df0ad63.jpg"
+  },
+  "request_id": "175d17707c091382613294ba8d580ca5"
+}
