@@ -281,7 +281,9 @@ export default function VisitorChat() {
       const data = await response.json();
       setFreelancerSelfData(data);
     } catch (error) {
-      setFreelancerSelfError(error instanceof Error ? error.message : 'Unknown error');
+      console.error('Freelancer Self API Error:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      setFreelancerSelfError(`${errorMessage} (This is likely due to CORS restrictions when calling freelancer.com from a different domain)`);
     } finally {
       setIsLoadingFreelancerSelf(false);
     }
@@ -428,12 +430,55 @@ export default function VisitorChat() {
                 ) : freelancerSelfError ? (
                   <div className="text-center py-8">
                     <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
-                      <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-2">Authentication Required</h4>
+                      <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-2">Can't Access API Directly</h4>
                       <p className="text-yellow-700 dark:text-yellow-300 text-sm mb-4">
-                        The Freelancer Self API endpoint requires authentication to access user-specific data. 
-                        This endpoint would normally return the authenticated user's personal information.
+                        Due to browser security restrictions, we can't call the Freelancer Self API directly.
+                        You can manually get the data by following these steps:
                       </p>
-                      <p className="text-red-600 dark:text-red-400 text-sm">Error: {freelancerSelfError}</p>
+                      <ol className="text-left text-sm text-yellow-700 dark:text-yellow-300 mb-4 list-decimal list-inside space-y-1">
+                        <li>Open this URL in a new tab: 
+                          <a 
+                            href="https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true"
+                            target="_blank"
+                            className="text-blue-600 hover:underline ml-1"
+                          >
+                            Freelancer Self API
+                          </a>
+                        </li>
+                        <li>Copy the entire JSON response</li>
+                        <li>Paste it in the text area below</li>
+                      </ol>
+                      <div className="space-y-3">
+                        <textarea
+                          placeholder="Paste the JSON response here..."
+                          className="w-full h-32 p-3 border rounded-lg text-sm"
+                          value={emailInput}
+                          onChange={(e) => {
+                            try {
+                              const jsonData = JSON.parse(e.target.value);
+                              setFreelancerSelfData(jsonData);
+                              setFreelancerSelfError(null);
+                            } catch {
+                              setEmailInput(e.target.value);
+                            }
+                          }}
+                        />
+                        <Button 
+                          onClick={() => {
+                            try {
+                              const jsonData = JSON.parse(emailInput);
+                              setFreelancerSelfData(jsonData);
+                              setFreelancerSelfError(null);
+                            } catch {
+                              setFreelancerSelfError('Invalid JSON format');
+                            }
+                          }}
+                          className="w-full"
+                        >
+                          Parse JSON Data
+                        </Button>
+                      </div>
+                      <p className="text-red-600 dark:text-red-400 text-xs mt-4">Error: {freelancerSelfError}</p>
                     </div>
                   </div>
                 ) : freelancerSelfData ? (
