@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Plus, Search, Phone, Mail, Globe, Edit, Trash2, ChevronDown, ChevronUp, X, Download, Upload } from "lucide-react";
 import type { MyLead } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { AdminLayout } from "@/components/admin-layout";
@@ -124,17 +124,43 @@ export default function MyLeads() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold">My Leads</h1>
-          <Button 
-            data-testid="button-add-lead"
-            onClick={() => {
-              setSidebarContent('add');
-              setEditingLead(null);
-              setSidebarOpen(true);
-            }}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Lead
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline"
+              data-testid="button-export-csv"
+              onClick={handleExportCSV}
+              disabled={leads.length === 0}
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export CSV
+            </Button>
+            <Button 
+              variant="outline"
+              data-testid="button-import-csv"
+              onClick={() => document.getElementById('csv-import-input')?.click()}
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import CSV
+            </Button>
+            <input
+              id="csv-import-input"
+              type="file"
+              accept=".csv"
+              onChange={handleImportCSV}
+              style={{ display: 'none' }}
+            />
+            <Button 
+              data-testid="button-add-lead"
+              onClick={() => {
+                setSidebarContent('add');
+                setEditingLead(null);
+                setSidebarOpen(true);
+              }}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Lead
+            </Button>
+          </div>
         </div>
 
       {/* Advanced Filters */}
