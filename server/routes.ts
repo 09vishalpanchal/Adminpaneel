@@ -788,16 +788,60 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set user agent
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
       
-      // If autoAuth is enabled, try to get session by visiting the main site first
+      // If autoAuth is enabled, try to get session by visiting the main site first and extracting cookies
       if (autoAuth || cookies) {
         if (autoAuth) {
-          console.log('Auto-authentication mode: visiting Freelancer.com first');
-          await page.goto('https://www.freelancer.com/', { 
-            waitUntil: 'networkidle2',
-            timeout: 30000 
-          });
-          // Wait a bit to let any authentication happen
-          await page.waitForTimeout(2000);
+          console.log('Auto-authentication mode: trying to connect to existing browser session');
+          
+          // First, try to connect using existing browser data directory
+          try {
+            await browser.close(); // Close the fresh browser instance
+            
+            // Launch with user data directory to access existing session
+            browser = await puppeteer.default.launch({
+              headless: false, // Set to false to access existing session
+              args: [
+                '--no-sandbox',
+                '--disable-setuid-sandbox',
+                '--disable-dev-shm-usage',
+                '--disable-web-security',
+                '--disable-features=VizDisplayCompositor',
+                '--remote-debugging-port=9222'
+              ],
+              userDataDir: './chrome-user-data' // Use persistent data directory
+            });
+            
+            const pages = await browser.pages();
+            const page = pages[0] || await browser.newPage();
+            
+            // Navigate to Freelancer.com to establish session
+            console.log('Navigating to Freelancer.com to establish session');
+            await page.goto('https://www.freelancer.com/dashboard', { 
+              waitUntil: 'networkidle2',
+              timeout: 30000 
+            });
+            
+            // Wait and check if we're logged in
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            // Try to detect login status by checking for cookies
+            const cookies = await page.cookies();
+            const hasAuthCookies = cookies.some(cookie => 
+              cookie.name.includes('session') || 
+              cookie.name.includes('auth') || 
+              cookie.name.includes('token')
+            );
+            
+            console.log(`Auth cookies found: ${hasAuthCookies}`);
+            console.log(`Total cookies: ${cookies.length}`);
+            
+            if (!hasAuthCookies) {
+              console.log('No auth cookies found - user may need to login');
+            }
+            
+          } catch (error) {
+            console.log('Failed to connect to existing session, using fresh browser');
+          }
         }
         
         // Set cookies if provided

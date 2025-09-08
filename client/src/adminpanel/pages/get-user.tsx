@@ -152,19 +152,14 @@ export default function GetUserPage() {
 
               {/* Auto-authentication status */}
               <div className="border-t pt-4">
-                {autoLogin ? (
-                  <div className="bg-green-50 border border-green-200 rounded p-3">
-                    <p className="text-sm text-green-800">
-                      ✅ Auto-authentication active - Email data will be included if available
-                    </p>
-                  </div>
-                ) : (
-                  <div className="bg-blue-50 border border-blue-200 rounded p-3">
-                    <p className="text-sm text-blue-800">
-                      🔄 Setting up automatic authentication with Freelancer.com...
-                    </p>
-                  </div>
-                )}
+                <div className="bg-green-50 border border-green-200 rounded p-3">
+                  <p className="text-sm text-green-800">
+                    ✅ Auto-authentication active - Opens browser window for one-time login if needed
+                  </p>
+                  <p className="text-xs text-green-600 mt-1">
+                    If a browser window opens, please login to Freelancer.com and then try again
+                  </p>
+                </div>
               </div>
             </div>
           </CardContent>
