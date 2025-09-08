@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { AdminLayout } from '@/components/admin-layout';
-import { MessageCircle, Send, Users, Globe, Smartphone, Monitor, X } from 'lucide-react';
+import { MessageCircle, Send, Users, Globe, Smartphone, Monitor, X, Mail } from 'lucide-react';
 import { apiRequest, queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
@@ -240,6 +240,12 @@ export default function VisitorsPage() {
                         </div>
                         
                         <div className="space-y-1 text-xs text-gray-600 dark:text-gray-400">
+                          {(visitor as any).email && (
+                            <div className="flex items-center gap-1">
+                              <Mail className="w-3 h-3" />
+                              <span className="font-medium text-blue-600 dark:text-blue-400">{(visitor as any).email}</span>
+                            </div>
+                          )}
                           <div className="flex items-center gap-1">
                             <Globe className="w-3 h-3" />
                             <span>{visitor.ipAddress}</span>
@@ -275,9 +281,22 @@ export default function VisitorsPage() {
                       <CardTitle className="text-lg">
                         Chat with {formatLocation(selectedVisitor.location)}
                       </CardTitle>
-                      <p className="text-sm text-gray-500">
-                        {formatDeviceInfo(selectedVisitor.deviceInfo)} • {selectedVisitor.ipAddress}
-                      </p>
+                      <div className="space-y-1">
+                        {(selectedVisitor as any).email && (
+                          <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
+                            <Mail className="w-4 h-4" />
+                            <span className="font-medium">{(selectedVisitor as any).email}</span>
+                            {(selectedVisitor as any).isAuthenticated && (
+                              <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">
+                                Verified
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                        <p className="text-sm text-gray-500">
+                          {formatDeviceInfo(selectedVisitor.deviceInfo)} • {selectedVisitor.ipAddress}
+                        </p>
+                      </div>
                     </div>
                     <Button
                       variant="ghost"

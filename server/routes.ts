@@ -1,6 +1,6 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
-import { Issuer } from "openid-client";
+import * as openidClient from "openid-client";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { loginSchema, changePasswordSchema, insertProjectSchema, insertMyLeadSchema, insertVisitorSchema, insertChatMessageSchema, type User, type Visitor } from "@shared/schema";
@@ -456,7 +456,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Google OAuth not configured" });
       }
 
-      const issuer = await Issuer.discover('https://accounts.google.com');
+      const issuer = await openidClient.Issuer.discover('https://accounts.google.com');
       const client = new issuer.Client({
         client_id: process.env.GOOGLE_CLIENT_ID,
         client_secret: process.env.GOOGLE_CLIENT_SECRET,
@@ -482,7 +482,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ error: "Google OAuth not configured" });
       }
 
-      const issuer = await Issuer.discover('https://accounts.google.com');
+      const issuer = await openidClient.Issuer.discover('https://accounts.google.com');
       const client = new issuer.Client({
         client_id: process.env.GOOGLE_CLIENT_ID,
         client_secret: process.env.GOOGLE_CLIENT_SECRET,
