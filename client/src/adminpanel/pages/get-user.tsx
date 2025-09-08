@@ -68,22 +68,10 @@ export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
 
-  // Fetch user data from Freelancer API via our backend proxy with session cookies
+  // Fetch user data from Freelancer API via our backend proxy
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
     queryKey: ["/api/freelancer-user", userId],
-    queryFn: async () => {
-      const response = await fetch(`/api/freelancer-user/${userId}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      
-      return response.json();
-    },
+    queryFn: () => apiRequest("GET", `/api/freelancer-user/${userId}`),
     enabled: shouldFetch,
   });
 

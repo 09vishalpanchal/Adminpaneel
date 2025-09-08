@@ -813,11 +813,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Try to get JSON from page content
         const body = document.body;
         if (body) {
-          const text = body.innerText || body.textContent;
+          const text = body.innerText || body.textContent || '';
           try {
             return JSON.parse(text);
           } catch (e) {
-            return { error: 'Failed to parse JSON', content: text?.substring(0, 1000) };
+            return { error: 'Failed to parse JSON', content: text.substring(0, 1000) };
           }
         }
         return { error: 'No body content found' };
