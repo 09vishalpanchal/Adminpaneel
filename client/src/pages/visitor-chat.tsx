@@ -360,6 +360,7 @@ export default function VisitorChat() {
                               <div>
                                 <p><strong>User ID:</strong> {user.id}</p>
                                 <p><strong>Username:</strong> {user.username}</p>
+                                <p><strong>Email:</strong> {user.email || 'Not provided'}</p>
                                 <p><strong>Status:</strong> {user.status?.online ? 'Online' : 'Offline'}</p>
                               </div>
                               <div>
