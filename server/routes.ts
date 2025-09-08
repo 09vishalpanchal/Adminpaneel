@@ -549,6 +549,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log("=== FREELANCER SELF API CALL ENDED ===");
   });
 
+  // Freelancer Detailed User API endpoint (automated alternative to /self)
+  app.get("/api/freelancer-user-detailed", async (req, res) => {
+    try {
+      // Use the same user ID (34399089) but with more detailed parameters to get comprehensive data
+      const apiUrl = "https://www.freelancer.com/api/users/0.1/users?users%5B%5D=34399089&avatar=true&online_offline_details=true&status=true&support_status_details=true&limited_account=true&preferred_details=true&rising_star=true&shareholder_details=true&staff_details=true&webapp=1&compact=true&new_errors=true&new_pools=true&marketing_mobile_number=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true";
+      
+      const response = await fetch(apiUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'application/json, */*'
+        }
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Freelancer API returned ${response.status}`);
+      }
+      
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Error calling Freelancer Detailed User API:", error);
+      res.status(500).json({ error: "Failed to fetch detailed user data" });
+    }
+  });
+
   // Gmail OAuth endpoints for visitor authentication (will be enabled when credentials are provided)
   app.get("/api/auth/google", async (req, res) => {
     try {

@@ -259,31 +259,20 @@ export default function VisitorChat() {
     }
   };
 
-  // Fetch Freelancer self data directly from browser (with user's cookies)
+  // Fetch Freelancer self data using the users endpoint (automated, no auth needed)
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
     try {
-      // Call the API directly from the browser - this will include the user's session cookies
-      const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
-      
-      const response = await fetch(apiUrl, {
-        credentials: 'include', // Include cookies for authentication
-        headers: {
-          'Accept': 'application/json'
-        }
-      });
-      
+      // Use the same user ID from the working API call (34399089) to get detailed user data
+      const response = await fetch('/api/freelancer-user-detailed');
       if (!response.ok) {
-        throw new Error(`API returned ${response.status}: ${response.statusText}`);
+        throw new Error('Failed to fetch detailed user data');
       }
-      
       const data = await response.json();
       setFreelancerSelfData(data);
     } catch (error) {
-      console.error('Freelancer Self API Error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      setFreelancerSelfError(`${errorMessage} (This is likely due to CORS restrictions when calling freelancer.com from a different domain)`);
+      setFreelancerSelfError(error instanceof Error ? error.message : 'Unknown error');
     } finally {
       setIsLoadingFreelancerSelf(false);
     }
