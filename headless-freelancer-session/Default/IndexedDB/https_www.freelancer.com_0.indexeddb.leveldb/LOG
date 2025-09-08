@@ -1,11 +1,24 @@
-2025/09/08-13:45:56.372 194c Reusing MANIFEST /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
-2025/09/08-13:45:56.373 194c Recovering log #3
-2025/09/08-13:45:56.373 194c Reusing old log /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/000003.log 
-2025/09/08-13:45:56.860 194f Level-0 table #5: started
-2025/09/08-13:45:56.904 194f Level-0 table #5: 5197 bytes OK
-2025/09/08-13:45:56.928 194f Delete type=0 #3
-2025/09/08-13:45:56.929 194c Manual compaction at level-0 from '\x00\x05\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x06\x00\x00\x00' @ 0 : 0; will stop at (end)
-2025/09/08-13:45:57.877 194c Level-0 table #7: started
-2025/09/08-13:45:57.881 194c Level-0 table #7: 1168 bytes OK
-2025/09/08-13:45:57.889 194c Delete type=0 #4
-2025/09/08-13:45:57.889 194c Manual compaction at level-0 from '\x00\x06\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x07\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-13:53:02.724 1cf9 Reusing MANIFEST /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/09/08-13:53:02.724 1cf9 Recovering log #6
+2025/09/08-13:53:02.724 1cf9 Reusing old log /home/runner/workspace/headless-freelancer-session/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/000006.log 
+2025/09/08-13:53:02.791 1cf8 Level-0 table #10: started
+2025/09/08-13:53:02.795 1cf8 Level-0 table #10: 2338 bytes OK
+2025/09/08-13:53:02.799 1cf8 Delete type=0 #6
+2025/09/08-13:53:02.801 1cf8 Manual compaction at level-0 from '\x00\x07\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x08\x00\x00\x00' @ 0 : 0; will stop at '\x00\x07\x00\x00\x05' @ 278 : 1
+2025/09/08-13:53:02.801 1cf8 Compacting 1@0 + 1@1 files
+2025/09/08-13:53:02.806 1cf8 Generated table #11@0: 32 keys, 1822 bytes
+2025/09/08-13:53:02.807 1cf8 Compacted 1@0 + 1@1 files => 1822 bytes
+2025/09/08-13:53:02.814 1cf8 compacted to: files[ 0 1 1 0 0 0 0 ]
+2025/09/08-13:53:02.815 1cf8 Delete type=2 #10
+2025/09/08-13:53:02.815 1cf8 Manual compaction at level-0 from '\x00\x07\x00\x00\x05' @ 278 : 1 .. '\x00\x08\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-13:53:04.288 1cf8 Level-0 table #13: started
+2025/09/08-13:53:04.297 1cf8 Level-0 table #13: 2098 bytes OK
+2025/09/08-13:53:04.306 1cf8 Delete type=2 #7
+2025/09/08-13:53:04.307 1cf8 Delete type=0 #9
+2025/09/08-13:53:04.312 1cf8 Manual compaction at level-0 from '\x00\x08\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x09\x00\x00\x00' @ 0 : 0; will stop at '\x00\x08\x00\x00\x05' @ 321 : 1
+2025/09/08-13:53:04.312 1cf8 Compacting 1@0 + 1@1 files
+2025/09/08-13:53:04.316 1cf8 Generated table #14@0: 41 keys, 1908 bytes
+2025/09/08-13:53:04.317 1cf8 Compacted 1@0 + 1@1 files => 1908 bytes
+2025/09/08-13:53:04.322 1cf8 compacted to: files[ 0 1 1 0 0 0 0 ]
+2025/09/08-13:53:04.322 1cf8 Delete type=2 #13
+2025/09/08-13:53:04.322 1cf8 Manual compaction at level-0 from '\x00\x08\x00\x00\x05' @ 321 : 1 .. '\x00\x09\x00\x00\x00' @ 0 : 0; will stop at (end)

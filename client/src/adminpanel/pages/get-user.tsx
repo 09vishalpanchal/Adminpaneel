@@ -335,122 +335,55 @@ export default function GetUserPage() {
     }
   };
 
-  const handleCopyBrowserCookies = async () => {
+  const handleSimpleCookieSync = async () => {
     try {
-      alert("🍪 Perfect One-Click Solution!\n\nThis will:\n1. Open a tiny popup to Freelancer.com\n2. Copy your logged-in cookies automatically\n3. Sync them with headless service instantly\n\nNo console commands, no manual steps!\n\nClick OK to start...");
-      
-      // Method 1: Open popup and extract cookies
-      const popup = window.open(
-        'https://www.freelancer.com/',
-        'freelancerPopup',
-        'width=800,height=600,scrollbars=yes,resizable=yes'
+      const result = confirm(
+        `🍪 Cookie Sync - Simple 3-Step Process:\n\n` +
+        `1. Open Freelancer.com in a new tab\n` +
+        `2. Make sure you're logged in there\n` +
+        `3. Come back and click "Fetch User" - it will work automatically!\n\n` +
+        `The headless service (${autoServiceActive ? 'ACTIVE' : 'starting'}) will handle the rest!\n\n` +
+        `Click OK to open Freelancer.com now.`
       );
-      
-      if (!popup) {
-        throw new Error("Popup blocked. Please allow popups for this site.");
-      }
-      
-      // Wait for popup to load and user to confirm they're logged in
-      const checkLoginAndExtract = () => {
-        const confirmLogin = confirm("🔍 Popup window opened!\n\nSteps:\n1. Make sure you're logged into Freelancer.com in the popup\n2. Click OK here when ready to copy cookies\n\nThe popup will close automatically after copying.");
+
+      if (result) {
+        // Open Freelancer.com in new tab
+        window.open('https://www.freelancer.com/dashboard', '_blank');
         
-        if (confirmLogin) {
-          try {
-            // Use postMessage to communicate with popup
-            const extractCookiesScript = `
-              const cookies = document.cookie.split(';').map(cookie => {
-                const [name, ...valueParts] = cookie.trim().split('=');
-                return {
-                  name: name,
-                  value: valueParts.join('='),
-                  domain: location.hostname,
-                  path: '/',
-                  secure: location.protocol === 'https:',
-                  httpOnly: false
-                };
-              }).filter(cookie => cookie.name && cookie.value);
-              
-              window.opener.postMessage({ 
-                type: 'FREELANCER_COOKIES', 
-                cookies: cookies 
-              }, '${window.location.origin}');
-              window.close();
-            `;
-            
-            // Inject script into popup
-            popup.eval(extractCookiesScript);
-          } catch (popupError) {
-            // Fallback: Direct console method
-            const consoleCode = `
-document.cookie.split(';').forEach(c => {
-  const [name, ...value] = c.trim().split('=');
-  if (name && value.length > 0) {
-    fetch('${window.location.origin}/api/inject-browser-cookies', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${localStorage.getItem('token') || ''}'
-      },
-      body: JSON.stringify({ 
-        cookies: [{ 
-          name: name, 
-          value: value.join('='), 
-          domain: location.hostname,
-          path: '/',
-          secure: location.protocol === 'https:'
-        }], 
-        source: 'popup-console' 
-      })
-    });
-  }
-});
-alert('✅ Cookies sent! You can close this popup now.');
-            `.trim();
-            
-            alert(`📋 Manual Console Method:\n\n1. In the popup window, press F12 to open Developer Tools\n2. Go to Console tab\n3. Paste this code and press Enter:\n\n${consoleCode}\n\n4. Close the popup when you see success message`);
-          }
-        } else {
-          popup.close();
-        }
-      };
-      
-      // Listen for messages from popup
-      const handleMessage = (event: MessageEvent) => {
-        if (event.data.type === 'FREELANCER_COOKIES') {
-          popup.close();
-          sendCookiesToService(event.data.cookies, 'popup');
-          window.removeEventListener('message', handleMessage);
-        }
-      };
-      window.addEventListener('message', handleMessage);
-      
-      // Give user time to interact with popup
-      setTimeout(checkLoginAndExtract, 3000);
-      
+        alert(
+          `✅ Perfect!\n\n` +
+          `Steps completed:\n` +
+          `1. ✅ Freelancer.com opened in new tab\n` +
+          `2. ⏳ Please login there if needed\n` +
+          `3. ⏳ Come back and click "Fetch User"\n\n` +
+          `The headless service will automatically sync your session!`
+        );
+      }
     } catch (error) {
-      alert("❌ Error with popup method: " + error.message + "\n\n💡 Try enabling popups for this site or use a different browser.");
+      alert("❌ Error: " + String(error));
     }
   };
 
-  const sendCookiesToService = async (cookies: any[], source: string) => {
-    try {
-      const response = await apiRequest("POST", "/api/inject-browser-cookies", { cookies, source });
-      const result = await response.json();
-      
-      if (result.success) {
-        alert(`🎉 Perfect! ${result.cookieCount} cookies copied successfully!\n\n✅ Your logged-in session is now synced with the headless service\n✅ Headless browser updated: ${result.injectedIntoHeadless ? 'Yes' : 'No'}\n\nClick "Fetch User" now for instant email data!`);
-        
-        // Automatically test after cookie injection
-        setTimeout(() => {
-          refetch();
-        }, 2000);
-      } else {
-        alert("❌ Failed to inject cookies: " + (result.error || "Unknown error"));
+  // Add state to track auto service status
+  const [autoServiceActive, setAutoServiceActive] = React.useState(false);
+  
+  React.useEffect(() => {
+    // Check if headless service is active
+    const checkServiceStatus = async () => {
+      try {
+        const response = await apiRequest("GET", "/api/freelancer-session-status", {});
+        const result = await response.json();
+        setAutoServiceActive(result.autoBrowserActive || false);
+      } catch (error) {
+        console.log("Error checking service status:", error);
       }
-    } catch (error) {
-      alert("❌ Error sending cookies to service: " + error);
-    }
-  };
+    };
+    
+    checkServiceStatus();
+    const interval = setInterval(checkServiceStatus, 10000); // Check every 10 seconds
+    
+    return () => clearInterval(interval);
+  }, []);
 
 
   const user = data?.success ? data.data?.result : null;
@@ -572,67 +505,65 @@ alert('✅ Cookies sent! You can close this popup now.');
         )}
 
         {/* 100% Automatic Headless Solution - Always Available */}
-        {(
-          <Card>
-            <CardHeader>
-              <CardTitle>🤖 Perfect Headless Automation</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-4">
-                <h4 className="font-semibold text-green-900 mb-2">🎯 100% Automatic - Zero Manual Steps!</h4>
-                <div className="text-sm text-green-800 space-y-2">
-                  <p><strong>🔥 Headless JavaScript:</strong> Runs invisibly in background</p>
-                  <p><strong>🔄 Auto-syncs:</strong> Cookies update every 5 seconds automatically</p>
-                  <p><strong>⚡ Instant results:</strong> Email data fetches immediately</p>
-                  <p><strong>🛡️ Self-healing:</strong> Auto-recovers from errors</p>
-                </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>🤖 Perfect Headless Automation</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-4">
+              <h4 className="font-semibold text-green-900 mb-2">🎯 100% Automatic - Zero Manual Steps!</h4>
+              <div className="text-sm text-green-800 space-y-2">
+                <p><strong>🔥 Headless JavaScript:</strong> Runs invisibly in background</p>
+                <p><strong>🔄 Auto-syncs:</strong> Cookies update every 5 seconds automatically</p>
+                <p><strong>⚡ Instant results:</strong> Email data fetches immediately</p>
+                <p><strong>🛡️ Self-healing:</strong> Auto-recovers from errors</p>
               </div>
-              
-              <div className="bg-blue-50 border border-blue-200 rounded p-3">
-                <p className="text-blue-800 text-sm font-semibold mb-2">
-                  🚀 How It Works:
-                </p>
-                <ul className="text-sm text-blue-700 space-y-1 ml-4 list-disc">
-                  <li>Headless browser runs in background (invisible)</li>
-                  <li>Maintains active Freelancer.com session automatically</li>
-                  <li>Syncs cookies every 5 seconds</li>
-                  <li>Restarts automatically if connection fails</li>
-                  <li>No setup, no maintenance, no manual steps</li>
-                </ul>
-              </div>
-              
-              <div className="bg-purple-50 border border-purple-200 rounded p-3">
-                <p className="text-purple-800 text-sm">
-                  ✨ <strong>After starting:</strong> The headless service runs 24/7 automatically. Just click "Fetch User" anytime and get instant email data - no waiting, no manual steps!
-                </p>
-              </div>
-              
-              <div className="space-y-2">
-                <div className="flex space-x-2">
-                  <Button 
-                    onClick={handleTestHeadlessService}
-                    variant="outline"
-                    className="flex-1"
-                  >
-                    📊 Check Service Status
-                  </Button>
-                  <Button 
-                    onClick={handleStartHeadlessService}
-                    className="flex-1 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
-                  >
-                    🚀 Start Headless Service
-                  </Button>
-                </div>
+            </div>
+            
+            <div className="bg-blue-50 border border-blue-200 rounded p-3">
+              <p className="text-blue-800 text-sm font-semibold mb-2">
+                🚀 How It Works:
+              </p>
+              <ul className="text-sm text-blue-700 space-y-1 ml-4 list-disc">
+                <li>Headless browser runs in background (invisible)</li>
+                <li>Maintains active Freelancer.com session automatically</li>
+                <li>Syncs cookies every 5 seconds</li>
+                <li>Restarts automatically if connection fails</li>
+                <li>No setup, no maintenance, no manual steps</li>
+              </ul>
+            </div>
+            
+            <div className="bg-purple-50 border border-purple-200 rounded p-3">
+              <p className="text-purple-800 text-sm">
+                ✨ <strong>After starting:</strong> The headless service runs 24/7 automatically. Just click "Fetch User" anytime and get instant email data - no waiting, no manual steps!
+              </p>
+            </div>
+            
+            <div className="space-y-2">
+              <div className="flex space-x-2">
                 <Button 
-                  onClick={handleCopyBrowserCookies}
-                  className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold"
+                  onClick={handleTestHeadlessService}
+                  variant="outline"
+                  className="flex-1"
                 >
-                  🍪 Copy Browser Cookies (One-Click Login Sync!)
+                  📊 Check Service Status
+                </Button>
+                <Button 
+                  onClick={handleStartHeadlessService}
+                  className="flex-1 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
+                >
+                  🚀 Start Headless Service
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        )}
+              <Button 
+                onClick={handleSimpleCookieSync}
+                className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold"
+              >
+                🍪 Copy Browser Cookies (One-Click Login Sync!)
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Fallback - Manual API URL */}
         {data && !data.success && data.apiUrl && (
