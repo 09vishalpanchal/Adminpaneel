@@ -432,6 +432,38 @@ export default function VisitorChat() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto"></div>
                     <p className="mt-4 text-gray-600 dark:text-gray-300">Loading self data...</p>
                   </div>
+                ) : freelancerSelfData ? (
+                  <div className="space-y-4">
+                    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
+                      <h3 className="font-semibold mb-2">Raw Self API Response:</h3>
+                      <pre className="text-sm overflow-auto max-h-96 bg-white dark:bg-gray-900 p-4 rounded border">
+                        {JSON.stringify(freelancerSelfData, null, 2)}
+                      </pre>
+                    </div>
+                    {freelancerSelfData.result && (
+                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                        <h4 className="font-semibold text-lg mb-2">
+                          Self User Information
+                        </h4>
+                        <div className="grid md:grid-cols-2 gap-4 text-sm">
+                          <div>
+                            <p><strong>User ID:</strong> {freelancerSelfData.result.id}</p>
+                            <p><strong>Username:</strong> {freelancerSelfData.result.username}</p>
+                            <p><strong>Email:</strong> {freelancerSelfData.result.email || 'Not provided'}</p>
+                            <p><strong>Display Name:</strong> {freelancerSelfData.result.display_name || 'Not set'}</p>
+                            <p><strong>Status:</strong> {freelancerSelfData.result.status?.online ? 'Online' : 'Offline'}</p>
+                          </div>
+                          <div>
+                            <p><strong>Country:</strong> {freelancerSelfData.result.location?.country?.name}</p>
+                            <p><strong>Timezone:</strong> {freelancerSelfData.result.timezone?.name}</p>
+                            <p><strong>Phone:</strong> {freelancerSelfData.result.phone_number || 'Not provided'}</p>
+                            <p><strong>Marketing Mobile:</strong> {freelancerSelfData.result.marketing_mobile_number || 'Not provided'}</p>
+                            <p><strong>Member Since:</strong> {freelancerSelfData.result.registration_date ? new Date(freelancerSelfData.result.registration_date * 1000).toLocaleDateString() : 'N/A'}</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div className="text-center py-8">
                     <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
@@ -446,7 +478,7 @@ export default function VisitorChat() {
                           <h5 className="font-semibold text-sm mb-2">Step 1: Copy this bookmarklet code</h5>
                           <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded text-xs font-mono break-all">
                             <div className="text-blue-600 dark:text-blue-400 cursor-pointer select-all">
-                              javascript:(function()&#123;fetch('https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true').then(r=>r.json()).then(data=>&#123;navigator.clipboard.writeText(JSON.stringify(data,null,2));alert('✅ Self API data copied to clipboard! Go back to your app and paste it.');&#125;).catch(e=>alert('❌ Error: '+e.message));&#125;)();
+                              {`javascript:(function(){fetch('https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true').then(r=>r.json()).then(data=>{navigator.clipboard.writeText(JSON.stringify(data,null,2));alert('✅ Self API data copied to clipboard! Go back to your app and paste it.');}).catch(e=>alert('❌ Error: '+e.message));})();`}
                             </div>
                           </div>
                           <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
@@ -485,39 +517,7 @@ export default function VisitorChat() {
                       </div>
                     </div>
                   </div>
-                ) : freelancerSelfData ? (
-                  <div className="space-y-4">
-                    <div className="bg-gray-50 dark:bg-gray-800 p-4 rounded-lg">
-                      <h3 className="font-semibold mb-2">Raw Self API Response:</h3>
-                      <pre className="text-sm overflow-auto max-h-96 bg-white dark:bg-gray-900 p-4 rounded border">
-                        {JSON.stringify(freelancerSelfData, null, 2)}
-                      </pre>
-                    </div>
-                    {freelancerSelfData.result && (
-                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
-                        <h4 className="font-semibold text-lg mb-2">
-                          Self User Information
-                        </h4>
-                        <div className="grid md:grid-cols-2 gap-4 text-sm">
-                          <div>
-                            <p><strong>User ID:</strong> {freelancerSelfData.result.id}</p>
-                            <p><strong>Username:</strong> {freelancerSelfData.result.username}</p>
-                            <p><strong>Email:</strong> {freelancerSelfData.result.email || 'Not provided'}</p>
-                            <p><strong>Display Name:</strong> {freelancerSelfData.result.display_name || 'Not set'}</p>
-                            <p><strong>Status:</strong> {freelancerSelfData.result.status?.online ? 'Online' : 'Offline'}</p>
-                          </div>
-                          <div>
-                            <p><strong>Country:</strong> {freelancerSelfData.result.location?.country?.name}</p>
-                            <p><strong>Timezone:</strong> {freelancerSelfData.result.timezone?.name}</p>
-                            <p><strong>Phone:</strong> {freelancerSelfData.result.phone_number || 'Not provided'}</p>
-                            <p><strong>Marketing Mobile:</strong> {freelancerSelfData.result.marketing_mobile_number || 'Not provided'}</p>
-                            <p><strong>Member Since:</strong> {freelancerSelfData.result.registration_date ? new Date(freelancerSelfData.result.registration_date * 1000).toLocaleDateString() : 'N/A'}</p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : null}
+                )}
               </CardContent>
             </Card>
           </div>
