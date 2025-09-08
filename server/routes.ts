@@ -757,6 +757,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Freelancer user API proxy endpoint
+  app.get("/api/freelancer-user/:userId", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Fetch from Freelancer API
+      const response = await fetch(
+        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Freelancer API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching freelancer user:", error);
+      res.status(500).json({ error: "Failed to fetch user data from Freelancer API" });
+    }
+  });
+
   const httpServer = createServer(app);
   
   // WebSocket Server Setup
