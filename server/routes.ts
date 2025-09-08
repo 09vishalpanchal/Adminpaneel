@@ -498,35 +498,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const response = await fetch(apiUrl, {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+          'Accept': 'application/json, */*',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
         }
       });
       
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      
       if (!response.ok) {
-        throw new Error(`Freelancer Self API returned ${response.status}`);
+        throw new Error(`Freelancer Self API returned ${response.status}: ${response.statusText}`);
       }
       
       const contentType = response.headers.get('content-type');
       const text = await response.text();
       
-      // Check if response is HTML (authentication required)
-      if (contentType?.includes('text/html') || text.trim().startsWith('<!DOCTYPE')) {
-        return res.status(401).json({ 
-          error: "Authentication required", 
-          message: "The /self endpoint requires authentication. This API returns the current user's data and cannot be accessed without login credentials.",
-          rawResponse: text.substring(0, 200) + "..." 
-        });
-      }
+      console.log('Response content-type:', contentType);
+      console.log('Response text preview:', text.substring(0, 300));
       
+      // Try to parse as JSON
       try {
         const data = JSON.parse(text);
         res.json(data);
       } catch (parseError) {
-        throw new Error(`Invalid JSON response: ${text.substring(0, 100)}...`);
+        // If it's not JSON, return the raw response for debugging
+        res.json({
+          error: "Non-JSON response received",
+          message: "The API returned a response that couldn't be parsed as JSON",
+          contentType: contentType,
+          responsePreview: text.substring(0, 500),
+          fullResponse: text
+        });
       }
     } catch (error) {
       console.error("Error calling Freelancer Self API:", error);
-      res.status(500).json({ error: "Failed to fetch Freelancer self data", details: error instanceof Error ? error.message : 'Unknown error' });
+      res.status(500).json({ 
+        error: "Failed to fetch Freelancer self data", 
+        details: error instanceof Error ? error.message : 'Unknown error' 
+      });
     }
   });
 
