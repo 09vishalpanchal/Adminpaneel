@@ -298,7 +298,7 @@ export default function VisitorChat() {
         
         window.addEventListener('message', messageHandler);
         
-        // Check popup periodically for data
+        // Check popup periodically and inject script to send data back
         const checkPopup = setInterval(() => {
           try {
             if (popup.closed) {
@@ -309,21 +309,53 @@ export default function VisitorChat() {
               return;
             }
             
-            // Try to access popup content
-            const popupDoc = popup.document;
-            if (popupDoc && popupDoc.body) {
-              const bodyText = popupDoc.body.textContent || popupDoc.body.innerText || '';
-              if (bodyText.trim() && bodyText.startsWith('{')) {
-                const jsonData = JSON.parse(bodyText);
-                clearInterval(checkPopup);
-                clearTimeout(timeout);
-                popup.close();
-                window.removeEventListener('message', messageHandler);
-                resolve(jsonData);
+            // Try to inject script into popup to send data back
+            try {
+              const popupDoc = popup.document;
+              if (popupDoc && popupDoc.body) {
+                const bodyText = popupDoc.body.textContent || popupDoc.body.innerText || '';
+                if (bodyText.trim() && bodyText.startsWith('{')) {
+                  // Inject script to send data to parent
+                  const script = popupDoc.createElement('script');
+                  script.textContent = `
+                    try {
+                      const data = ${bodyText};
+                      window.opener.postMessage(data, '*');
+                      window.close();
+                    } catch(e) {
+                      console.error('Failed to send data:', e);
+                    }
+                  `;
+                  popupDoc.head.appendChild(script);
+                  clearInterval(checkPopup);
+                }
               }
+            } catch (corsError) {
+              // If we can't access the popup due to CORS, try alternative approach
+              setTimeout(() => {
+                try {
+                  if (popup.location && popup.location.href.includes('freelancer.com')) {
+                    // Popup loaded successfully, give it time to process
+                    popup.eval(`
+                      try {
+                        const bodyText = document.body.textContent || document.body.innerText;
+                        if (bodyText && bodyText.startsWith('{')) {
+                          const data = JSON.parse(bodyText);
+                          window.opener.postMessage(data, '*');
+                          window.close();
+                        }
+                      } catch(e) {
+                        console.error('Popup script error:', e);
+                      }
+                    `);
+                  }
+                } catch (e) {
+                  // Continue waiting
+                }
+              }, 2000);
             }
           } catch (err) {
-            // Cross-origin access blocked - continue waiting
+            // Continue waiting for popup to load
           }
         }, 1000);
       });
