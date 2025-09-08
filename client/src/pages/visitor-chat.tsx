@@ -259,18 +259,39 @@ export default function VisitorChat() {
     }
   };
 
-  // Note: Automated access to /self API is not possible due to browser security
+  // Fetch self data using bookmarklet solution
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
     
-    // Show explanation of technical limitation
-    setFreelancerSelfError(
-      "Automated access to Freelancer's authenticated /self API is not possible due to browser security restrictions. " +
-      "The /self endpoint requires authentication cookies that browsers won't share across domains for security reasons. " +
-      "However, the public Freelancer User API above already provides comprehensive user information automatically!"
-    );
-    setIsLoadingFreelancerSelf(false);
+    try {
+      // Check if we have any received data from bookmarklet
+      const response = await fetch('/api/latest-self-data');
+      const result = await response.json();
+      
+      if (result.success && result.data) {
+        setFreelancerSelfData(result.data);
+      } else {
+        // Show bookmarklet instructions
+        setFreelancerSelfError(null); // We'll show instructions in the UI instead
+      }
+    } catch (error) {
+      console.error('Error checking for self data:', error);
+      setFreelancerSelfError('Error checking for received data');
+    } finally {
+      setIsLoadingFreelancerSelf(false);
+    }
+  };
+
+  // Function to handle manual data input from bookmarklet
+  const handleBookmarkletData = async (data: string) => {
+    try {
+      const jsonData = JSON.parse(data);
+      setFreelancerSelfData(jsonData);
+      setFreelancerSelfError(null);
+    } catch (error) {
+      setFreelancerSelfError('Invalid JSON data. Please make sure you copied the complete response.');
+    }
   };
 
   // Initialize on mount
@@ -411,58 +432,57 @@ export default function VisitorChat() {
                     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto"></div>
                     <p className="mt-4 text-gray-600 dark:text-gray-300">Loading self data...</p>
                   </div>
-                ) : freelancerSelfError ? (
+                ) : (
                   <div className="text-center py-8">
-                    <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-6">
-                      <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-2">Can't Access API Directly</h4>
-                      <p className="text-yellow-700 dark:text-yellow-300 text-sm mb-4">
-                        Due to browser security restrictions, we can't call the Freelancer Self API directly.
-                        You can manually get the data by following these steps:
-                      </p>
-                      <ol className="text-left text-sm text-yellow-700 dark:text-yellow-300 mb-4 list-decimal list-inside space-y-1">
-                        <li>Open this URL in a new tab: 
-                          <a 
-                            href="https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true"
-                            target="_blank"
-                            className="text-blue-600 hover:underline ml-1"
+                    <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6">
+                      <h4 className="font-semibold text-blue-800 dark:text-blue-200 mb-4">📚 One-Click Bookmarklet Solution</h4>
+                      
+                      <div className="space-y-4">
+                        <p className="text-blue-700 dark:text-blue-300 text-sm">
+                          Get your Freelancer Self API data with one click using this bookmarklet!
+                        </p>
+                        
+                        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border">
+                          <h5 className="font-semibold text-sm mb-2">Step 1: Copy this bookmarklet code</h5>
+                          <div className="bg-gray-100 dark:bg-gray-700 p-3 rounded text-xs font-mono break-all">
+                            <div className="text-blue-600 dark:text-blue-400 cursor-pointer select-all">
+                              javascript:(function()&#123;fetch('https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true').then(r=>r.json()).then(data=>&#123;navigator.clipboard.writeText(JSON.stringify(data,null,2));alert('✅ Self API data copied to clipboard! Go back to your app and paste it.');&#125;).catch(e=>alert('❌ Error: '+e.message));&#125;)();
+                            </div>
+                          </div>
+                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                            Create a new bookmark and paste this as the URL
+                          </p>
+                        </div>
+
+                        <div className="bg-white dark:bg-gray-800 p-4 rounded-lg border">
+                          <h5 className="font-semibold text-sm mb-2">Step 2: Use the bookmarklet</h5>
+                          <ol className="text-left text-sm text-gray-700 dark:text-gray-300 list-decimal list-inside space-y-1">
+                            <li>Go to <a href="https://www.freelancer.com" target="_blank" className="text-blue-600 hover:underline">freelancer.com</a> and make sure you're logged in</li>
+                            <li>Click the bookmarklet you just added</li>
+                            <li>It will copy your Self API data to clipboard automatically</li>
+                            <li>Come back here and paste it below</li>
+                          </ol>
+                        </div>
+
+                        <div className="space-y-3">
+                          <textarea
+                            placeholder="Paste your Self API data here (copied from the bookmarklet)..."
+                            className="w-full h-32 p-3 border rounded-lg text-sm"
+                            value={emailInput}
+                            onChange={(e) => setEmailInput(e.target.value)}
+                          />
+                          <Button 
+                            onClick={() => handleBookmarkletData(emailInput)}
+                            className="w-full"
                           >
-                            Freelancer Self API
-                          </a>
-                        </li>
-                        <li>Copy the entire JSON response</li>
-                        <li>Paste it in the text area below</li>
-                      </ol>
-                      <div className="space-y-3">
-                        <textarea
-                          placeholder="Paste the JSON response here..."
-                          className="w-full h-32 p-3 border rounded-lg text-sm"
-                          value={emailInput}
-                          onChange={(e) => {
-                            try {
-                              const jsonData = JSON.parse(e.target.value);
-                              setFreelancerSelfData(jsonData);
-                              setFreelancerSelfError(null);
-                            } catch {
-                              setEmailInput(e.target.value);
-                            }
-                          }}
-                        />
-                        <Button 
-                          onClick={() => {
-                            try {
-                              const jsonData = JSON.parse(emailInput);
-                              setFreelancerSelfData(jsonData);
-                              setFreelancerSelfError(null);
-                            } catch {
-                              setFreelancerSelfError('Invalid JSON format');
-                            }
-                          }}
-                          className="w-full"
-                        >
-                          Parse JSON Data
-                        </Button>
+                            📊 Load Self API Data
+                          </Button>
+                        </div>
+
+                        {freelancerSelfError && (
+                          <p className="text-red-600 dark:text-red-400 text-sm">Error: {freelancerSelfError}</p>
+                        )}
                       </div>
-                      <p className="text-red-600 dark:text-red-400 text-xs mt-4">Error: {freelancerSelfError}</p>
                     </div>
                   </div>
                 ) : freelancerSelfData ? (

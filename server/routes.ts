@@ -615,6 +615,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     console.log("=== FREELANCER SELF API PROXY ENDED ===");
   });
 
+  // Endpoint to receive self API data from bookmarklet
+  app.post("/api/receive-self-data", async (req, res) => {
+    try {
+      console.log("=== RECEIVED SELF API DATA FROM BOOKMARKLET ===");
+      const selfData = req.body;
+      
+      // Store the data temporarily (you could also save to database)
+      // For now, we'll just validate and echo it back
+      if (selfData && typeof selfData === 'object') {
+        console.log("Successfully received self data via bookmarklet");
+        res.json({ 
+          success: true, 
+          message: "Self API data received successfully",
+          data: selfData 
+        });
+      } else {
+        throw new Error("Invalid data format");
+      }
+    } catch (error) {
+      console.error("Error receiving self data:", error);
+      res.status(400).json({ 
+        success: false, 
+        error: "Failed to process self data",
+        details: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
+  // Endpoint to get the latest received self data
+  app.get("/api/latest-self-data", async (req, res) => {
+    try {
+      // In a real app, you'd retrieve this from storage
+      // For now, return a placeholder response
+      res.json({ 
+        success: true,
+        message: "Use the bookmarklet first to send data here",
+        data: null 
+      });
+    } catch (error) {
+      console.error("Error getting latest self data:", error);
+      res.status(500).json({ 
+        success: false, 
+        error: "Failed to get latest self data"
+      });
+    }
+  });
+
   // Freelancer Detailed User API endpoint (automated alternative to /self)
   app.get("/api/freelancer-user-detailed", async (req, res) => {
     try {
