@@ -1,0 +1,7 @@
+2025/09/08-11:41:33.947 444d Creating DB /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb since it was missing.
+2025/09/08-11:41:33.957 444d Reusing MANIFEST /home/runner/workspace/chrome-user-data/Default/IndexedDB/https_www.freelancer.com_0.indexeddb.leveldb/MANIFEST-000001
+2025/09/08-11:41:34.015 4450 Level-0 table #5: started
+2025/09/08-11:41:34.018 4450 Level-0 table #5: 675 bytes OK
+2025/09/08-11:41:34.026 4450 Delete type=0 #3
+2025/09/08-11:41:34.026 444d Manual compaction at level-0 from '\x00\x01\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x02\x00\x00\x00' @ 0 : 0; will stop at (end)
+2025/09/08-11:41:34.327 444e Manual compaction at level-0 from '\x00\x02\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x03\x00\x00\x00' @ 0 : 0; will stop at (end)
