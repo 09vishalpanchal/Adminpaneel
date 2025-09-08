@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { User, Trash2, Filter, Clock, MapPin, DollarSign, Star, Bookmark } from "lucide-react";
+import { User, Trash2, Clock, MapPin, DollarSign, Star, Bookmark } from "lucide-react";
 import { type Project } from "@shared/schema";
 import { useState } from "react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -14,9 +14,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 export default function ProjectLeadsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [statusFilter, setStatusFilter] = useState<string>("");
-  const [sourceFilter, setSourceFilter] = useState<string>("");
-  const [searchFilter, setSearchFilter] = useState<string>("");
+  const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set());
 
   // Fetch saved projects from local database
   const { data: allProjects = [], isLoading, error } = useQuery<Project[]>({
@@ -24,25 +22,7 @@ export default function ProjectLeadsPage() {
     retry: 1,
   });
 
-  // Filter projects based on status, source, and search
-  const projects = allProjects.filter((project: Project) => {
-    const statusMatch = !statusFilter || project.leadStatus === statusFilter;
-    const sourceMatch = !sourceFilter || project.leadSource === sourceFilter;
-    
-    // Search filter - search across multiple fields
-    const searchMatch = !searchFilter || (
-      project.clientName?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      project.clientEmail?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      project.clientPhone?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      (project.ownerData as any)?.username?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      (project.ownerData as any)?.display_name?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      project.facebookUrl?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      project.linkedinUrl?.toLowerCase().includes(searchFilter.toLowerCase()) ||
-      project.otherUrl?.toLowerCase().includes(searchFilter.toLowerCase())
-    );
-    
-    return statusMatch && sourceMatch && searchMatch;
-  });
+  const projects = allProjects;
 
   // Delete project mutation
   const deleteProjectMutation = useMutation({
@@ -75,6 +55,23 @@ export default function ProjectLeadsPage() {
           {index < text.split('\n').length - 1 && <br />}
         </span>
       ));
+  };
+
+  const truncateDescription = (text: string, maxLength: number = 200) => {
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength).trim() + "...";
+  };
+
+  const toggleDescription = (projectId: string) => {
+    setExpandedDescriptions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(projectId)) {
+        newSet.delete(projectId);
+      } else {
+        newSet.add(projectId);
+      }
+      return newSet;
+    });
   };
 
   const formatTimeAgo = (dateString: string) => {
@@ -158,69 +155,12 @@ export default function ProjectLeadsPage() {
             <div>
               <h1 className="text-2xl font-bold">Project Leads</h1>
               <p className="text-muted-foreground">
-                Your saved projects ({(allProjects as Project[]).length} total, {projects.length} shown)
+                Your saved projects ({(allProjects as Project[]).length} projects)
               </p>
             </div>
           </div>
         </div>
 
-        {/* Filters */}
-        <div className="px-6">
-          <div className="flex gap-4 items-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
-            <div className="flex items-center gap-2">
-              <Filter className="w-4 h-4 text-gray-500" />
-              <span className="text-sm font-medium">Filters:</span>
-            </div>
-            <div className="flex gap-4 flex-wrap">
-              <div>
-                <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Search</label>
-                <input
-                  type="text"
-                  placeholder="Search by name, email, phone, username..."
-                  value={searchFilter}
-                  onChange={(e) => setSearchFilter(e.target.value)}
-                  className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 w-64"
-                  data-testid="filter-search"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Status</label>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
-                  data-testid="filter-status"
-                >
-                  <option value="">All Statuses</option>
-                  <option value="New">New</option>
-                  <option value="Reached">Reached</option>
-                  <option value="Not Reached">Not Reached</option>
-                  <option value="Connected">Connected</option>
-                  <option value="Cancelled">Cancelled</option>
-                  <option value="Converted">Converted</option>
-                  <option value="Callback">Callback</option>
-                </select>
-              </div>
-              <div>
-                <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Source</label>
-                <select
-                  value={sourceFilter}
-                  onChange={(e) => setSourceFilter(e.target.value)}
-                  className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
-                  data-testid="filter-source"
-                >
-                  <option value="">All Sources</option>
-                  <option value="Manual">Manual</option>
-                  <option value="Freelance">Freelance</option>
-                  <option value="Referral">Referral</option>
-                  <option value="Website">Website</option>
-                  <option value="Social Media">Social Media</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Project listings - full width */}
         <div className="px-6 space-y-4">
