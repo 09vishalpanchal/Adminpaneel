@@ -762,20 +762,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = req.params;
       
-      // Fetch from Freelancer API
+      console.log(`Fetching Freelancer user: ${userId}`);
+      
+      // Fetch from Freelancer API with proper headers
       const response = await fetch(
-        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`
+        `https://www.freelancer.com/api/users/0.1/users?avatar=true&marketing_mobile_number=true&secure_phone=true&country_details=true&display_info=true&location_details=true&users%5B%5D=${userId}&webapp=1&compact=true&new_errors=true&new_pools=true`,
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+            'Accept': 'application/json, text/plain, */*',
+            'Accept-Language': 'en-US,en;q=0.9',
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache',
+          }
+        }
       );
 
+      console.log(`Freelancer API response status: ${response.status}`);
+      console.log(`Freelancer API response headers:`, Object.fromEntries(response.headers.entries()));
+
+      // Get the response text first to see what we're getting
+      const responseText = await response.text();
+      console.log(`Freelancer API response (first 500 chars):`, responseText.substring(0, 500));
+
       if (!response.ok) {
-        throw new Error(`Freelancer API error: ${response.status}`);
+        return res.status(response.status).json({ 
+          error: `Freelancer API error: ${response.status}`,
+          response: responseText.substring(0, 1000)
+        });
       }
 
-      const data = await response.json();
-      res.json(data);
+      // Try to parse as JSON
+      try {
+        const data = JSON.parse(responseText);
+        res.json(data);
+      } catch (parseError) {
+        console.error("Failed to parse Freelancer API response as JSON:", parseError);
+        res.status(500).json({ 
+          error: "Freelancer API returned invalid JSON",
+          response: responseText.substring(0, 1000)
+        });
+      }
     } catch (error) {
       console.error("Error fetching freelancer user:", error);
-      res.status(500).json({ error: "Failed to fetch user data from Freelancer API" });
+      res.status(500).json({ error: "Failed to fetch user data from Freelancer API", details: error.message });
     }
   });
 
