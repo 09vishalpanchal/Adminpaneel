@@ -764,7 +764,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     
     try {
       const { userId } = req.params;
-      const { cookies } = req.body;
+      const { cookies, autoAuth } = req.body;
       
       console.log(`Fetching Freelancer user with Puppeteer: ${userId}`);
       
@@ -788,20 +788,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Set user agent
       await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
       
-      // Set cookies if provided
-      if (cookies) {
-        console.log(`Setting user cookies for authentication`);
-        // Parse and set cookies
-        const cookiePairs = cookies.split(';');
-        for (const cookiePair of cookiePairs) {
-          const [name, ...valueParts] = cookiePair.trim().split('=');
-          const value = valueParts.join('=');
-          if (name && value) {
-            await page.setCookie({
-              name: name.trim(),
-              value: value.trim(),
-              domain: '.freelancer.com'
-            });
+      // If autoAuth is enabled, try to get session by visiting the main site first
+      if (autoAuth || cookies) {
+        if (autoAuth) {
+          console.log('Auto-authentication mode: visiting Freelancer.com first');
+          await page.goto('https://www.freelancer.com/', { 
+            waitUntil: 'networkidle2',
+            timeout: 30000 
+          });
+          // Wait a bit to let any authentication happen
+          await page.waitForTimeout(2000);
+        }
+        
+        // Set cookies if provided
+        if (cookies) {
+          console.log(`Setting user cookies for authentication`);
+          const cookiePairs = cookies.split(';');
+          for (const cookiePair of cookiePairs) {
+            const [name, ...valueParts] = cookiePair.trim().split('=');
+            const value = valueParts.join('=');
+            if (name && value) {
+              await page.setCookie({
+                name: name.trim(),
+                value: value.trim(),
+                domain: '.freelancer.com'
+              });
+            }
           }
         }
       }

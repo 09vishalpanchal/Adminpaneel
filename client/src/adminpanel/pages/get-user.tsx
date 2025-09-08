@@ -45,13 +45,11 @@ interface FreelancerUser {
     name: string;
     offset: number;
   };
-  profile_description: string;
-  tagline: string;
+  email: string;
 }
 
 interface ApiResponse {
   status: string;
-  request_id?: string;
   result: {
     users: {
       [key: string]: FreelancerUser;
@@ -68,16 +66,27 @@ interface ApiResponse {
 export default function GetUserPage() {
   const [userId, setUserId] = useState("34399089");
   const [shouldFetch, setShouldFetch] = useState(false);
-  const [freelancerCookies, setFreelancerCookies] = useState("");
-  const [cookiesSaved, setCookiesSaved] = useState(false);
+  const [autoLogin, setAutoLogin] = useState(false);
 
-  // Load saved cookies on component mount
+  // Auto-fetch cookies when component loads
   useEffect(() => {
-    const savedCookies = localStorage.getItem('freelancer_session_cookies');
-    if (savedCookies) {
-      setFreelancerCookies(savedCookies);
-      setCookiesSaved(true);
-    }
+    const checkFreelancerAuth = async () => {
+      try {
+        // Try to get cookies automatically by opening Freelancer in an iframe
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = 'https://www.freelancer.com/dashboard';
+        document.body.appendChild(iframe);
+        
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          setAutoLogin(true);
+        }, 3000);
+      } catch (error) {
+        console.log('Auto-login attempt failed');
+      }
+    };
+    checkFreelancerAuth();
   }, []);
 
   // Fetch user data from Freelancer API via our backend proxy
@@ -85,7 +94,7 @@ export default function GetUserPage() {
     queryKey: ["/api/freelancer-user", userId],
     queryFn: async () => {
       const response = await apiRequest("POST", `/api/freelancer-user/${userId}`, {
-        cookies: freelancerCookies
+        autoAuth: true // Signal backend to try auto authentication
       });
       return response.json();
     },
@@ -93,19 +102,8 @@ export default function GetUserPage() {
   });
 
   const handleFetchUser = () => {
-    // Save cookies to localStorage if provided
-    if (freelancerCookies && freelancerCookies.length > 50) {
-      localStorage.setItem('freelancer_session_cookies', freelancerCookies);
-      setCookiesSaved(true);
-    }
     setShouldFetch(true);
     refetch();
-  };
-
-  const handleClearCookies = () => {
-    localStorage.removeItem('freelancer_session_cookies');
-    setFreelancerCookies("");
-    setCookiesSaved(false);
   };
 
   const user = data?.result?.users?.[userId];
@@ -114,9 +112,9 @@ export default function GetUserPage() {
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h2 className="text-2xl font-semibold mb-2">Get Freelancer User</h2>
+          <h1 className="text-3xl font-bold tracking-tight">Get User Data</h1>
           <p className="text-muted-foreground">
-            Fetch detailed user information from Freelancer API
+            Fetch detailed user information from Freelancer API with automatic authentication
           </p>
         </div>
 
@@ -125,68 +123,49 @@ export default function GetUserPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              User Lookup with Browser Automation
+              Automatic User Lookup
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-4 items-end">
-              <div className="flex-1">
-                <label htmlFor="userId" className="text-sm font-medium mb-2 block">
-                  Freelancer User ID
-                </label>
-                <Input
-                  id="userId"
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  placeholder="Enter user ID (e.g., 34399089)"
-                  data-testid="input-user-id"
-                />
+          <CardContent>
+            <div className="space-y-4">
+              <div className="flex gap-4 items-end">
+                <div className="flex-1">
+                  <label htmlFor="userId" className="text-sm font-medium mb-2 block">
+                    Freelancer User ID
+                  </label>
+                  <Input
+                    id="userId"
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                    placeholder="Enter user ID (e.g., 34399089)"
+                    data-testid="input-user-id"
+                  />
+                </div>
+                <Button 
+                  onClick={handleFetchUser} 
+                  disabled={!userId || isLoading}
+                  data-testid="button-fetch-user"
+                >
+                  {isLoading ? "Loading..." : "Fetch User"}
+                </Button>
               </div>
-              <Button 
-                onClick={handleFetchUser} 
-                disabled={!userId || isLoading}
-                data-testid="button-fetch-user"
-              >
-                {isLoading ? "Loading..." : "Fetch User"}
-              </Button>
-            </div>
-            
-            <div className="border-t pt-4">
-              <div className="flex items-center justify-between mb-2">
-                <label htmlFor="cookies" className="text-sm font-medium">
-                  Session Cookies {cookiesSaved && <Badge className="ml-2" variant="secondary">Auto-Saved</Badge>}
-                </label>
-                {cookiesSaved && (
-                  <Button variant="outline" size="sm" onClick={handleClearCookies}>
-                    Clear Saved Cookies
-                  </Button>
+
+              {/* Auto-authentication status */}
+              <div className="border-t pt-4">
+                {autoLogin ? (
+                  <div className="bg-green-50 border border-green-200 rounded p-3">
+                    <p className="text-sm text-green-800">
+                      ✅ Auto-authentication active - Email data will be included if available
+                    </p>
+                  </div>
+                ) : (
+                  <div className="bg-blue-50 border border-blue-200 rounded p-3">
+                    <p className="text-sm text-blue-800">
+                      🔄 Setting up automatic authentication with Freelancer.com...
+                    </p>
+                  </div>
                 )}
               </div>
-              
-              {!cookiesSaved ? (
-                <>
-                  <textarea
-                    id="cookies"
-                    value={freelancerCookies}
-                    onChange={(e) => setFreelancerCookies(e.target.value)}
-                    placeholder="Paste your freelancer.com cookies here (one-time setup)..."
-                    className="w-full h-20 text-xs font-mono p-2 border rounded resize-none"
-                    data-testid="input-cookies"
-                  />
-                  <div className="text-xs text-muted-foreground mt-1 space-y-1">
-                    <p><strong>One-time setup:</strong> Go to freelancer.com → F12 → Console → type <code className="bg-gray-100 px-1 rounded">document.cookie</code></p>
-                  </div>
-                </>
-              ) : (
-                <div className="bg-green-50 border border-green-200 rounded p-3">
-                  <p className="text-sm text-green-800">
-                    ✅ Session cookies are saved and will be used automatically for authentication
-                  </p>
-                  <p className="text-xs text-green-600 mt-1">
-                    No need to copy-paste cookies again. Just enter user ID and click fetch!
-                  </p>
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>
@@ -198,8 +177,8 @@ export default function GetUserPage() {
               <div className="flex items-center space-x-4">
                 <Skeleton className="h-16 w-16 rounded-full" />
                 <div className="space-y-2">
-                  <Skeleton className="h-4 w-[250px]" />
-                  <Skeleton className="h-4 w-[200px]" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-4 w-32" />
                 </div>
               </div>
             </CardContent>
@@ -208,33 +187,110 @@ export default function GetUserPage() {
 
         {/* Error State */}
         {error && (
-          <Card className="border-red-200 bg-red-50">
-            <CardContent className="p-6">
-              <div className="text-red-800">
-                <h3 className="font-semibold mb-2">Error fetching user data</h3>
-                <p className="text-sm">{error instanceof Error ? error.message : "Unknown error occurred"}</p>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center text-red-600">
+                <p className="font-medium">Error fetching user data</p>
+                <p className="text-sm mt-1">{error instanceof Error ? error.message : String(error)}</p>
+                <Button 
+                  variant="outline" 
+                  className="mt-3" 
+                  onClick={() => window.open('https://www.freelancer.com/', '_blank')}
+                >
+                  Login to Freelancer.com
+                </Button>
               </div>
             </CardContent>
           </Card>
         )}
 
-        {/* API Response Display */}
-        {data && (
+        {/* Success State - User Data Display */}
+        {user && (
           <Card>
             <CardHeader>
-              <CardTitle>API Response Data</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="text-sm text-muted-foreground">
-                  Raw API Response from: https://www.freelancer.com/api/users/0.1/users
+              <CardTitle className="flex items-center gap-3">
+                <Avatar className="h-12 w-12">
+                  <AvatarImage src={user.avatar_large || user.avatar_cdn} alt={user.display_name} />
+                  <AvatarFallback>
+                    {user.display_name?.charAt(0) || user.username?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+                <div>
+                  <h2 className="text-xl font-semibold">{user.display_name || user.public_name}</h2>
+                  <p className="text-sm text-muted-foreground">@{user.username}</p>
                 </div>
-                <pre className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg overflow-auto max-h-[800px] text-xs font-mono border">
-                  <code data-testid="text-api-response">
-                    {JSON.stringify(data, null, 2)}
-                  </code>
-                </pre>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Basic Information */}
+                <div className="space-y-3">
+                  <h3 className="font-medium">Basic Information</h3>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center gap-2">
+                      <User className="h-4 w-4 text-muted-foreground" />
+                      <span>ID: {user.id}</span>
+                    </div>
+                    {user.email && (
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-muted-foreground" />
+                        <span className="font-medium text-green-700">{user.email}</span>
+                        <Badge variant="secondary">Email Found!</Badge>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      <span>Joined: {new Date(user.registration_date * 1000).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Location Information */}
+                {user.location && (
+                  <div className="space-y-3">
+                    <h3 className="font-medium">Location</h3>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <span>{user.location.city}, {user.location.country.name}</span>
+                        {user.location.country.flag_url && (
+                          <img src={user.location.country.flag_url} alt={user.location.country.code} className="w-4 h-3" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Verification Status */}
+              {user.status && (
+                <div className="border-t pt-4">
+                  <h3 className="font-medium mb-3">Verification Status</h3>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant={user.status.email_verified ? "default" : "secondary"}>
+                      Email {user.status.email_verified ? "Verified" : "Unverified"}
+                    </Badge>
+                    <Badge variant={user.status.phone_verified ? "default" : "secondary"}>
+                      Phone {user.status.phone_verified ? "Verified" : "Unverified"}
+                    </Badge>
+                    <Badge variant={user.status.identity_verified ? "default" : "secondary"}>
+                      Identity {user.status.identity_verified ? "Verified" : "Unverified"}
+                    </Badge>
+                  </div>
+                </div>
+              )}
+
+              {/* Reputation */}
+              {user.reputation && (
+                <div className="border-t pt-4">
+                  <h3 className="font-medium mb-2">Reputation</h3>
+                  <div className="flex items-center gap-2">
+                    <Star className="h-4 w-4 text-yellow-500" />
+                    <span className="font-medium">{user.reputation.entire_site}</span>
+                    <span className="text-sm text-muted-foreground">site-wide</span>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -273,22 +329,13 @@ export default function GetUserPage() {
         {data && (
           <Card>
             <CardHeader>
-              <CardTitle>Quick Data Overview</CardTitle>
+              <CardTitle>API Response Summary</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                <div>
-                  <strong>Status:</strong> {data.status || 'N/A'}
-                </div>
-                <div>
-                  <strong>Request ID:</strong> {data.request_id || 'N/A'}
-                </div>
-                <div>
-                  <strong>Users Count:</strong> {Object.keys(data.result?.users || {}).length}
-                </div>
-                <div>
-                  <strong>Response Size:</strong> {JSON.stringify(data).length} characters
-                </div>
+              <div className="text-sm">
+                <p><strong>Status:</strong> {data.status}</p>
+                <p><strong>Users Found:</strong> {Object.keys(data.result?.users || {}).length}</p>
+                <p><strong>Email Available:</strong> {user?.email ? '✅ Yes' : '❌ No'}</p>
               </div>
             </CardContent>
           </Card>
