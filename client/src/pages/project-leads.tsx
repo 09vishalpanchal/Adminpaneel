@@ -421,7 +421,7 @@ export default function ProjectLeadsPage() {
                                         <span className="text-xs font-medium">Bids</span>
                                       </div>
                                       <p className="text-sm font-semibold text-blue-900 dark:text-blue-100">
-                                        {project.bid_stats.bid_count || 0} bids
+                                        {(project.bid_stats as any)?.bid_count || 0} bids
                                       </p>
                                     </div>
                                     
@@ -431,7 +431,7 @@ export default function ProjectLeadsPage() {
                                         <span className="text-xs font-medium">Avg Bid</span>
                                       </div>
                                       <p className="text-sm font-semibold text-purple-900 dark:text-purple-100">
-                                        {project.bid_stats.bid_avg ? `${project.currency?.sign}${project.bid_stats.bid_avg.toFixed(2)}` : 'No bids yet'}
+                                        {(project.bid_stats as any)?.bid_avg ? `${(project.currency as any)?.sign || '$'}${((project.bid_stats as any).bid_avg).toFixed(2)}` : 'No bids yet'}
                                       </p>
                                     </div>
                                   </>
@@ -449,7 +449,7 @@ export default function ProjectLeadsPage() {
                                   <span className="text-xs font-medium">Project Posted</span>
                                 </div>
                                 <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
-                                  {formatTimeAgo(project.submitdate)}
+                                  {formatTimeAgo(project.submitdate || new Date().toISOString())}
                                 </p>
                               </div>
                             </div>
