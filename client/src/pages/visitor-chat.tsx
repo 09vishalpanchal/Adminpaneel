@@ -268,9 +268,12 @@ export default function VisitorChat() {
       // Try server-side proxy first (fully automated)
       console.log('Attempting automated server proxy approach...');
       const response = await fetch('/api/freelancer-self-proxy', {
+        method: 'GET',
         credentials: 'include', // Include cookies so server can forward them
         headers: {
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
         }
       });
       
