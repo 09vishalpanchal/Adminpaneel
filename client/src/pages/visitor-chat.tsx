@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { MessageCircle, Send, Minimize2, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { MessageCircle, Send, Minimize2, X, Mail } from 'lucide-react';
 import type { ChatMessage, Visitor } from '@shared/schema';
 
 interface DetectedInfo {
@@ -27,6 +28,7 @@ export default function VisitorChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [detectedInfo, setDetectedInfo] = useState<DetectedInfo | null>(null);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -175,6 +177,35 @@ export default function VisitorChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  // Handle Gmail authentication
+  const handleGmailLogin = () => {
+    if (!visitor) return;
+    
+    setIsAuthenticating(true);
+    const authUrl = `/api/auth/google?visitor_id=${visitor.id}`;
+    window.location.href = authUrl;
+  };
+
+  // Check for authentication result in URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('authenticated') === 'true') {
+      // Remove the query parameter
+      window.history.replaceState({}, document.title, window.location.pathname);
+      // Refresh visitor data
+      if (visitor) {
+        fetch(`/api/visitors/${visitor.id}`)
+          .then(res => res.json())
+          .then(setVisitor)
+          .catch(console.error);
+      }
+    } else if (urlParams.get('error') === 'auth_failed') {
+      console.error('Gmail authentication failed');
+      setIsAuthenticating(false);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, [visitor]);
+
   // Initialize on mount
   useEffect(() => {
     initializeVisitor();
@@ -233,6 +264,41 @@ export default function VisitorChat() {
               </CardContent>
             </Card>
           </div>
+          
+          {/* Email Signup Section */}
+          <div className="mt-16 text-center">
+            <Card className="max-w-md mx-auto p-8 border-0 shadow-xl bg-gradient-to-r from-blue-50 to-purple-50 dark:from-gray-800 dark:to-purple-900">
+              <CardHeader>
+                <CardTitle className="text-2xl bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                  Get Better Support
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-gray-600 dark:text-gray-300">
+                  Sign in with Gmail to receive personalized support and updates
+                </p>
+                {visitor && !visitor.isAuthenticated ? (
+                  <Button
+                    onClick={handleGmailLogin}
+                    disabled={isAuthenticating}
+                    className="w-full bg-red-600 hover:bg-red-700 text-white"
+                    data-testid="button-gmail-login"
+                  >
+                    <Mail className="w-4 h-4 mr-2" />
+                    {isAuthenticating ? 'Connecting...' : 'Continue with Gmail'}
+                  </Button>
+                ) : visitor && visitor.isAuthenticated ? (
+                  <div className="flex items-center justify-center space-x-2">
+                    <Badge variant="secondary" className="bg-green-100 text-green-800">
+                      ✓ Signed in as {visitor.email}
+                    </Badge>
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500">Starting chat...</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
 
@@ -256,6 +322,11 @@ export default function VisitorChat() {
                     <span className="ml-2 text-xs bg-green-500 px-2 py-1 rounded-full">
                       Online
                     </span>
+                  )}
+                  {visitor && visitor.isAuthenticated && (
+                    <div className="text-xs font-normal mt-1 text-blue-100">
+                      Signed in as {visitor.name || visitor.email}
+                    </div>
                   )}
                 </CardTitle>
                 <div className="flex gap-2">

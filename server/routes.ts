@@ -1,5 +1,6 @@
 import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
+import { Issuer } from "openid-client";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { loginSchema, changePasswordSchema, insertProjectSchema, insertMyLeadSchema, insertVisitorSchema, insertChatMessageSchema, type User, type Visitor } from "@shared/schema";
@@ -445,6 +446,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating visitor:", error);
       res.status(500).json({ error: "Failed to update visitor" });
+    }
+  });
+
+  // Gmail OAuth endpoints for visitor authentication
+  app.get("/api/auth/google", async (req, res) => {
+    try {
+      if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+        return res.status(500).json({ error: "Google OAuth not configured" });
+      }
+
+      const issuer = await Issuer.discover('https://accounts.google.com');
+      const client = new issuer.Client({
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uris: [`${req.protocol}://${req.get('host')}/api/auth/google/callback`],
+        response_types: ['code'],
+      });
+
+      const authUrl = client.authorizationUrl({
+        scope: 'openid email profile',
+        state: req.query.visitor_id as string || '',
+      });
+
+      res.redirect(authUrl);
+    } catch (error) {
+      console.error("Error initiating Google OAuth:", error);
+      res.status(500).json({ error: "Failed to initiate Google authentication" });
+    }
+  });
+
+  app.get("/api/auth/google/callback", async (req, res) => {
+    try {
+      if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+        return res.status(500).json({ error: "Google OAuth not configured" });
+      }
+
+      const issuer = await Issuer.discover('https://accounts.google.com');
+      const client = new issuer.Client({
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uris: [`${req.protocol}://${req.get('host')}/api/auth/google/callback`],
+        response_types: ['code'],
+      });
+
+      const tokenSet = await client.callback(
+        `${req.protocol}://${req.get('host')}/api/auth/google/callback`,
+        { code: req.query.code as string },
+        { state: req.query.state as string }
+      );
+
+      const userinfo = await client.userinfo(tokenSet.access_token!);
+
+      // Update visitor with authentication info
+      const visitorId = req.query.state as string;
+      if (visitorId) {
+        await storage.updateVisitor(visitorId, {
+          email: userinfo.email as string,
+          name: userinfo.name as string,
+          googleId: userinfo.sub as string,
+          profileImage: userinfo.picture as string,
+          isAuthenticated: true,
+        });
+      }
+
+      // Redirect back to chat page with success
+      res.redirect('/chat?authenticated=true');
+    } catch (error) {
+      console.error("Error handling Google OAuth callback:", error);
+      res.redirect('/chat?error=auth_failed');
     }
   });
 
