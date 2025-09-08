@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "Freelancer Cookie Sync",
+  "version": "1.0",
+  "description": "Automatically sync Freelancer.com cookies with admin panel",
+  "permissions": [
+    "cookies",
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.freelancer.com/*",
+    "https://freelancer.com/*",
+    "*://localhost:*/*",
+    "*://*.replit.dev/*",
+    "*://*.replit.app/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.freelancer.com/*", "https://freelancer.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Sync Freelancer Cookies"
+  }
+}

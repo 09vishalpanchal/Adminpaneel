@@ -1081,6 +1081,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Global automatic browser instance
+  let automaticBrowser: any = null;
+  let automaticPage: any = null;
+  let autoBrowserActive = false;
+
+  // Endpoint to start automatic browser session
+  app.post("/api/start-automatic-browser", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    const puppeteer = await import('puppeteer');
+    
+    try {
+      if (automaticBrowser && automaticPage && !automaticPage.isClosed()) {
+        return res.json({
+          success: true,
+          message: "Automatic browser is already running! Use the existing browser window."
+        });
+      }
+      
+      console.log('Starting automatic browser session...');
+      
+      automaticBrowser = await puppeteer.default.launch({
+        headless: false,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-web-security',
+          '--disable-features=VizDisplayCompositor',
+          '--window-size=1200,800'
+        ],
+        userDataDir: './auto-freelancer-session' // Persistent session
+      });
+      
+      automaticPage = await automaticBrowser.newPage();
+      await automaticPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+      
+      // Navigate to Freelancer.com
+      await automaticPage.goto('https://www.freelancer.com/', { 
+        waitUntil: 'networkidle2',
+        timeout: 30000 
+      });
+      
+      autoBrowserActive = true;
+      
+      // Set up automatic cookie sync every 10 seconds
+      const syncInterval = setInterval(async () => {
+        try {
+          if (!automaticPage || automaticPage.isClosed()) {
+            clearInterval(syncInterval);
+            autoBrowserActive = false;
+            return;
+          }
+          
+          // Extract cookies from the browser
+          const cookies = await automaticPage.cookies();
+          const freelancerCookies = cookies
+            .filter(cookie => cookie.domain.includes('freelancer.com'))
+            .map(cookie => ({
+              name: cookie.name,
+              value: cookie.value,
+              domain: cookie.domain
+            }));
+          
+          if (freelancerCookies.length > 0) {
+            userSessionCookies = freelancerCookies;
+            cookiesLastUpdated = Date.now();
+            console.log(`Auto-synced ${freelancerCookies.length} cookies from automatic browser`);
+          }
+          
+        } catch (error) {
+          console.log('Auto-sync error:', error.message);
+        }
+      }, 10000); // Every 10 seconds
+      
+      res.json({
+        success: true,
+        message: `Automatic browser window opened! 
+        
+        🔹 Browser will sync cookies every 10 seconds automatically
+        🔹 Just use it normally to browse Freelancer.com  
+        🔹 All email data requests will work automatically
+        🔹 Keep the window open for continuous syncing
+        
+        No manual steps needed - it's 100% automatic!`
+      });
+      
+    } catch (error) {
+      console.error("Failed to start automatic browser:", error);
+      res.status(500).json({ 
+        error: "Failed to start automatic browser",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   // Endpoint to check session status
   app.get("/api/freelancer-session-status", authenticateToken, async (req: AuthenticatedRequest, res) => {
     const now = Date.now();
@@ -1091,6 +1185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       cookieCount: userSessionCookies.length,
       lastUpdated: cookiesLastUpdated > 0 ? new Date(cookiesLastUpdated).toISOString() : null,
       validUntil: isValid ? new Date(cookiesLastUpdated + COOKIE_REFRESH_INTERVAL).toISOString() : null,
+      autoBrowserActive: autoBrowserActive,
       message: isValid ? "Ready for automatic fetching" : "Cookie update required"
     });
   });

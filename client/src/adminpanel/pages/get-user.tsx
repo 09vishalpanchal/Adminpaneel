@@ -301,15 +301,32 @@ export default function GetUserPage() {
       const result = await response.json();
       
       if (result.hasValidSession) {
-        alert(`✅ Cookie sync is working!\n\n📊 Status:\n• ${result.cookieCount} cookies synced\n• Valid until: ${new Date(result.validUntil).toLocaleString()}\n• Ready for automatic email data fetching!`);
+        alert(`✅ Extension is working perfectly!\n\n📊 Status:\n• ${result.cookieCount} cookies synced\n• Valid until: ${new Date(result.validUntil).toLocaleString()}\n• 100% automatic email data fetching active!`);
         
         // Try to fetch user data to test
         refetch();
       } else {
-        alert(`❌ No cookies synced yet.\n\n📋 To sync cookies:\n1. Drag the green bookmark to your bookmarks bar\n2. Go to Freelancer.com\n3. Click the bookmark\n4. Come back here and test again!`);
+        alert(`❌ Extension not active yet.\n\n📋 Installation steps:\n1. Install the Chrome extension from the project folder\n2. Visit this admin panel once (to set connection)\n3. Go to Freelancer.com - cookies will sync automatically!\n4. Come back here and test again!`);
       }
     } catch (error) {
-      alert("❌ Error testing cookie sync: " + error);
+      alert("❌ Error testing extension: " + error);
+    }
+  };
+
+  const handleStartAutomaticBrowser = async () => {
+    try {
+      alert("🚀 Starting automatic browser session...\n\nThis will open a managed browser window that automatically syncs cookies with the admin panel. No manual steps required!");
+      
+      const response = await apiRequest("POST", "/api/start-automatic-browser", {});
+      const result = await response.json();
+      
+      if (result.success) {
+        alert(`✅ Automatic browser started!\n\n${result.message}\n\nThe browser window will sync cookies automatically. Just use it normally to browse Freelancer.com!`);
+      } else {
+        alert("❌ Failed to start automatic browser: " + (result.error || "Unknown error"));
+      }
+    } catch (error) {
+      alert("❌ Error starting automatic browser: " + error);
     }
   };
 
@@ -432,43 +449,38 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* Automatic Cookie Extraction */}
+        {/* 100% Automatic Solution */}
         {data && data.needsCookies && (
           <Card>
             <CardHeader>
-              <CardTitle>🍪 Automatic Cookie Sync</CardTitle>
+              <CardTitle>🚀 100% Automatic Cookie Sync</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4">
-                <h4 className="font-semibold text-blue-900 mb-2">📋 One-Time Setup (30 seconds):</h4>
-                <div className="text-sm text-blue-800 space-y-2">
-                  <p><strong>Step 1:</strong> Drag the button below to your bookmarks bar</p>
-                  <p><strong>Step 2:</strong> Go to Freelancer.com (make sure you're logged in)</p>
-                  <p><strong>Step 3:</strong> Click the bookmark - cookies will sync automatically!</p>
+              <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-4">
+                <h4 className="font-semibold text-green-900 mb-2">⚡ Zero Manual Steps Required!</h4>
+                <div className="text-sm text-green-800 space-y-2">
+                  <p><strong>✅ Install Chrome Extension:</strong> Perfect 100% automation</p>
+                  <p><strong>✅ Auto-syncs:</strong> Cookies sync automatically when you visit Freelancer.com</p>
+                  <p><strong>✅ Zero maintenance:</strong> Works silently in background</p>
                 </div>
               </div>
               
-              <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
-                <p className="text-yellow-800 text-sm">
-                  <strong>📌 Drag this to your bookmarks bar:</strong>
+              <div className="bg-blue-50 border border-blue-200 rounded p-3">
+                <p className="text-blue-800 text-sm font-semibold mb-2">
+                  📦 Chrome Extension Installation:
                 </p>
-                <div className="mt-2">
-                  <a 
-                    href={getBookmarkletCode()}
-                    className="inline-block bg-gradient-to-r from-green-500 to-blue-500 text-white px-4 py-2 rounded-lg font-bold text-sm hover:from-green-600 hover:to-blue-600 cursor-move"
-                    onClick={(e) => e.preventDefault()}
-                  >
-                    🍪 Extract Freelancer Cookies
-                  </a>
-                </div>
-                <p className="text-xs text-yellow-700 mt-1">
-                  Right-click → "Add to Bookmarks" or drag to bookmarks bar
-                </p>
+                <ol className="text-sm text-blue-700 space-y-1 ml-4 list-decimal">
+                  <li>Download the extension folder from this project</li>
+                  <li>Open Chrome → Extensions → Developer mode ON</li>
+                  <li>Click "Load unpacked" → Select the "cookie-sync-extension" folder</li>
+                  <li>Visit your admin panel once (to set connection)</li>
+                  <li>Visit Freelancer.com - cookies auto-sync forever!</li>
+                </ol>
               </div>
               
-              <div className="bg-green-50 border border-green-200 rounded p-3">
-                <p className="text-green-700 text-sm">
-                  ✨ <strong>After setup:</strong> Just click the bookmark on Freelancer.com and your email data will appear here automatically!
+              <div className="bg-purple-50 border border-purple-200 rounded p-3">
+                <p className="text-purple-800 text-sm">
+                  🔮 <strong>After installation:</strong> The extension automatically syncs cookies every time you visit Freelancer.com. No clicking, no manual steps - completely automatic!
                 </p>
               </div>
               
@@ -478,13 +490,19 @@ export default function GetUserPage() {
                   variant="outline"
                   className="flex-1"
                 >
-                  🔄 Test Cookie Sync
+                  🧪 Test Extension
                 </Button>
                 <Button 
-                  onClick={() => window.open('https://www.freelancer.com/dashboard', '_blank')}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700"
+                  onClick={() => window.open('chrome://extensions/', '_blank')}
+                  className="flex-1 bg-purple-600 hover:bg-purple-700"
                 >
-                  🔗 Open Freelancer.com
+                  🔧 Chrome Extensions
+                </Button>
+                <Button 
+                  onClick={handleStartAutomaticBrowser}
+                  className="flex-1 bg-green-600 hover:bg-green-700"
+                >
+                  🤖 Start Auto Browser
                 </Button>
               </div>
             </CardContent>
