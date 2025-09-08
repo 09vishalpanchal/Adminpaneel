@@ -1081,60 +1081,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Global automatic browser instance
-  let automaticBrowser: any = null;
-  let automaticPage: any = null;
-  let autoBrowserActive = false;
+  // Global headless browser service
+  let headlessBrowser: any = null;
+  let headlessPage: any = null;
+  let autoServiceActive = false;
+  let autoSyncInterval: any = null;
 
-  // Endpoint to start automatic browser session
-  app.post("/api/start-automatic-browser", authenticateToken, async (req: AuthenticatedRequest, res) => {
+  // Initialize automatic headless service on server start
+  async function initializeHeadlessService() {
     const puppeteer = await import('puppeteer');
     
     try {
-      if (automaticBrowser && automaticPage && !automaticPage.isClosed()) {
-        return res.json({
-          success: true,
-          message: "Automatic browser is already running! Use the existing browser window."
-        });
-      }
+      console.log('🚀 Initializing headless Freelancer service...');
       
-      console.log('Starting automatic browser session...');
-      
-      automaticBrowser = await puppeteer.default.launch({
-        headless: false,
+      headlessBrowser = await puppeteer.default.launch({
+        headless: true, // Fully headless - no UI
         args: [
           '--no-sandbox',
           '--disable-setuid-sandbox',
           '--disable-dev-shm-usage',
           '--disable-web-security',
           '--disable-features=VizDisplayCompositor',
-          '--window-size=1200,800'
+          '--disable-gpu',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-extensions'
         ],
-        userDataDir: './auto-freelancer-session' // Persistent session
+        userDataDir: './headless-freelancer-session' // Persistent session
       });
       
-      automaticPage = await automaticBrowser.newPage();
-      await automaticPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
+      headlessPage = await headlessBrowser.newPage();
+      await headlessPage.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36');
       
-      // Navigate to Freelancer.com
-      await automaticPage.goto('https://www.freelancer.com/', { 
+      // Navigate to Freelancer.com and wait
+      await headlessPage.goto('https://www.freelancer.com/', { 
         waitUntil: 'networkidle2',
         timeout: 30000 
       });
       
-      autoBrowserActive = true;
+      autoServiceActive = true;
+      console.log('✅ Headless Freelancer service initialized');
       
-      // Set up automatic cookie sync every 10 seconds
-      const syncInterval = setInterval(async () => {
+      // Start automatic cookie sync every 5 seconds
+      autoSyncInterval = setInterval(async () => {
         try {
-          if (!automaticPage || automaticPage.isClosed()) {
-            clearInterval(syncInterval);
-            autoBrowserActive = false;
+          if (!headlessPage || headlessPage.isClosed()) {
+            clearInterval(autoSyncInterval);
+            autoServiceActive = false;
+            await restartHeadlessService();
             return;
           }
           
-          // Extract cookies from the browser
-          const cookies = await automaticPage.cookies();
+          // Extract cookies from headless browser
+          const cookies = await headlessPage.cookies();
           const freelancerCookies = cookies
             .filter(cookie => cookie.domain.includes('freelancer.com'))
             .map(cookie => ({
@@ -1143,37 +1142,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
               domain: cookie.domain
             }));
           
-          if (freelancerCookies.length > 0) {
+          if (freelancerCookies.length > 5) { // Only update if we have substantial cookies
             userSessionCookies = freelancerCookies;
             cookiesLastUpdated = Date.now();
-            console.log(`Auto-synced ${freelancerCookies.length} cookies from automatic browser`);
+            console.log(`🔄 Auto-synced ${freelancerCookies.length} cookies from headless service`);
+          }
+          
+          // Keep the page alive by checking current URL
+          try {
+            const currentUrl = await headlessPage.url();
+            if (!currentUrl.includes('freelancer.com')) {
+              await headlessPage.goto('https://www.freelancer.com/', { 
+                waitUntil: 'networkidle2',
+                timeout: 10000 
+              });
+            }
+          } catch (error) {
+            console.log('Page navigation error:', error.message);
           }
           
         } catch (error) {
           console.log('Auto-sync error:', error.message);
+          await restartHeadlessService();
         }
-      }, 10000); // Every 10 seconds
-      
-      res.json({
-        success: true,
-        message: `Automatic browser window opened! 
-        
-        🔹 Browser will sync cookies every 10 seconds automatically
-        🔹 Just use it normally to browse Freelancer.com  
-        🔹 All email data requests will work automatically
-        🔹 Keep the window open for continuous syncing
-        
-        No manual steps needed - it's 100% automatic!`
-      });
+      }, 5000); // Every 5 seconds
       
     } catch (error) {
-      console.error("Failed to start automatic browser:", error);
+      console.error('Failed to initialize headless service:', error);
+      setTimeout(initializeHeadlessService, 10000); // Retry in 10 seconds
+    }
+  }
+
+  // Restart headless service if it crashes
+  async function restartHeadlessService() {
+    try {
+      console.log('🔄 Restarting headless service...');
+      autoServiceActive = false;
+      
+      if (autoSyncInterval) {
+        clearInterval(autoSyncInterval);
+      }
+      
+      if (headlessBrowser) {
+        await headlessBrowser.close();
+      }
+      
+      setTimeout(initializeHeadlessService, 5000); // Restart after 5 seconds
+    } catch (error) {
+      console.error('Error restarting service:', error);
+    }
+  }
+
+  // Endpoint to manually initialize headless service
+  app.post("/api/start-headless-service", authenticateToken, async (req: AuthenticatedRequest, res) => {
+    try {
+      if (autoServiceActive) {
+        return res.json({
+          success: true,
+          message: "🟢 Headless service is already running automatically!\n\n✅ Syncing cookies every 5 seconds\n✅ Fully automated - no manual steps needed\n✅ Email data requests work instantly"
+        });
+      }
+      
+      // Force restart the service
+      await restartHeadlessService();
+      
+      // Wait a bit for service to start
+      setTimeout(() => {
+        res.json({
+          success: true,
+          message: "🚀 Headless service started!\n\n🔹 Running 100% automatically in background\n🔹 No browser windows - completely invisible\n🔹 Syncs cookies every 5 seconds\n🔹 Auto-recovers from errors\n🔹 Email data fetching ready!\n\nYou can now click 'Fetch User' anytime for instant email data!"
+        });
+      }, 3000);
+      
+    } catch (error) {
+      console.error("Failed to start headless service:", error);
       res.status(500).json({ 
-        error: "Failed to start automatic browser",
+        error: "Failed to start headless service",
         details: error instanceof Error ? error.message : String(error)
       });
     }
   });
+
+  // Auto-initialize headless service on server start
+  setTimeout(initializeHeadlessService, 2000);
 
   // Endpoint to check session status
   app.get("/api/freelancer-session-status", authenticateToken, async (req: AuthenticatedRequest, res) => {

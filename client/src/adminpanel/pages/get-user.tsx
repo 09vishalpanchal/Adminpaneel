@@ -295,38 +295,43 @@ export default function GetUserPage() {
     return bookmarkletCode;
   };
 
-  const handleTestCookieSync = async () => {
+  const handleTestHeadlessService = async () => {
     try {
       const response = await apiRequest("GET", "/api/freelancer-session-status", {});
       const result = await response.json();
       
       if (result.hasValidSession) {
-        alert(`✅ Extension is working perfectly!\n\n📊 Status:\n• ${result.cookieCount} cookies synced\n• Valid until: ${new Date(result.validUntil).toLocaleString()}\n• 100% automatic email data fetching active!`);
+        alert(`🎉 Headless service is working perfectly!\n\n📊 Service Status:\n• ${result.cookieCount} cookies synced automatically\n• Last update: ${new Date(result.lastUpdated).toLocaleString()}\n• Valid until: ${new Date(result.validUntil).toLocaleString()}\n• Auto-browser: ${result.autoBrowserActive ? '✅ Active' : '❌ Inactive'}\n\n🚀 Ready for instant email data fetching!`);
         
-        // Try to fetch user data to test
+        // Try to fetch user data to test the full flow
         refetch();
       } else {
-        alert(`❌ Extension not active yet.\n\n📋 Installation steps:\n1. Install the Chrome extension from the project folder\n2. Visit this admin panel once (to set connection)\n3. Go to Freelancer.com - cookies will sync automatically!\n4. Come back here and test again!`);
+        alert(`⚠️ Headless service needs initialization.\n\n📋 Status:\n• Service may be starting up or needs restart\n• Click "🚀 Start Headless Service" to initialize\n• The service will then run 100% automatically\n\nAfter starting, cookies will sync every 5 seconds automatically!`);
       }
     } catch (error) {
-      alert("❌ Error testing extension: " + error);
+      alert("❌ Error checking service status: " + error);
     }
   };
 
-  const handleStartAutomaticBrowser = async () => {
+  const handleStartHeadlessService = async () => {
     try {
-      alert("🚀 Starting automatic browser session...\n\nThis will open a managed browser window that automatically syncs cookies with the admin panel. No manual steps required!");
+      alert("🚀 Starting headless automation service...\n\nThis invisible background service will:\n• Run headless browser automatically\n• Sync cookies every 5 seconds\n• Self-recover from errors\n• Provide instant email data access\n\nNo manual steps required after this!");
       
-      const response = await apiRequest("POST", "/api/start-automatic-browser", {});
+      const response = await apiRequest("POST", "/api/start-headless-service", {});
       const result = await response.json();
       
       if (result.success) {
-        alert(`✅ Automatic browser started!\n\n${result.message}\n\nThe browser window will sync cookies automatically. Just use it normally to browse Freelancer.com!`);
+        alert(`🎉 SUCCESS!\n\n${result.message}`);
+        
+        // Automatically test the service after a brief delay
+        setTimeout(() => {
+          refetch();
+        }, 5000);
       } else {
-        alert("❌ Failed to start automatic browser: " + (result.error || "Unknown error"));
+        alert("❌ Failed to start headless service: " + (result.error || "Unknown error"));
       }
     } catch (error) {
-      alert("❌ Error starting automatic browser: " + error);
+      alert("❌ Error starting headless service: " + error);
     }
   };
 
@@ -449,60 +454,55 @@ export default function GetUserPage() {
           </Card>
         )}
 
-        {/* 100% Automatic Solution */}
+        {/* 100% Automatic Headless Solution */}
         {data && data.needsCookies && (
           <Card>
             <CardHeader>
-              <CardTitle>🚀 100% Automatic Cookie Sync</CardTitle>
+              <CardTitle>🤖 Perfect Headless Automation</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="bg-gradient-to-r from-green-50 to-blue-50 border border-green-200 rounded-lg p-4">
-                <h4 className="font-semibold text-green-900 mb-2">⚡ Zero Manual Steps Required!</h4>
+                <h4 className="font-semibold text-green-900 mb-2">🎯 100% Automatic - Zero Manual Steps!</h4>
                 <div className="text-sm text-green-800 space-y-2">
-                  <p><strong>✅ Install Chrome Extension:</strong> Perfect 100% automation</p>
-                  <p><strong>✅ Auto-syncs:</strong> Cookies sync automatically when you visit Freelancer.com</p>
-                  <p><strong>✅ Zero maintenance:</strong> Works silently in background</p>
+                  <p><strong>🔥 Headless JavaScript:</strong> Runs invisibly in background</p>
+                  <p><strong>🔄 Auto-syncs:</strong> Cookies update every 5 seconds automatically</p>
+                  <p><strong>⚡ Instant results:</strong> Email data fetches immediately</p>
+                  <p><strong>🛡️ Self-healing:</strong> Auto-recovers from errors</p>
                 </div>
               </div>
               
               <div className="bg-blue-50 border border-blue-200 rounded p-3">
                 <p className="text-blue-800 text-sm font-semibold mb-2">
-                  📦 Chrome Extension Installation:
+                  🚀 How It Works:
                 </p>
-                <ol className="text-sm text-blue-700 space-y-1 ml-4 list-decimal">
-                  <li>Download the extension folder from this project</li>
-                  <li>Open Chrome → Extensions → Developer mode ON</li>
-                  <li>Click "Load unpacked" → Select the "cookie-sync-extension" folder</li>
-                  <li>Visit your admin panel once (to set connection)</li>
-                  <li>Visit Freelancer.com - cookies auto-sync forever!</li>
-                </ol>
+                <ul className="text-sm text-blue-700 space-y-1 ml-4 list-disc">
+                  <li>Headless browser runs in background (invisible)</li>
+                  <li>Maintains active Freelancer.com session automatically</li>
+                  <li>Syncs cookies every 5 seconds</li>
+                  <li>Restarts automatically if connection fails</li>
+                  <li>No setup, no maintenance, no manual steps</li>
+                </ul>
               </div>
               
               <div className="bg-purple-50 border border-purple-200 rounded p-3">
                 <p className="text-purple-800 text-sm">
-                  🔮 <strong>After installation:</strong> The extension automatically syncs cookies every time you visit Freelancer.com. No clicking, no manual steps - completely automatic!
+                  ✨ <strong>After starting:</strong> The headless service runs 24/7 automatically. Just click "Fetch User" anytime and get instant email data - no waiting, no manual steps!
                 </p>
               </div>
               
               <div className="flex space-x-2">
                 <Button 
-                  onClick={handleTestCookieSync}
+                  onClick={handleTestHeadlessService}
                   variant="outline"
                   className="flex-1"
                 >
-                  🧪 Test Extension
+                  📊 Check Service Status
                 </Button>
                 <Button 
-                  onClick={() => window.open('chrome://extensions/', '_blank')}
-                  className="flex-1 bg-purple-600 hover:bg-purple-700"
+                  onClick={handleStartHeadlessService}
+                  className="flex-1 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
                 >
-                  🔧 Chrome Extensions
-                </Button>
-                <Button 
-                  onClick={handleStartAutomaticBrowser}
-                  className="flex-1 bg-green-600 hover:bg-green-700"
-                >
-                  🤖 Start Auto Browser
+                  🚀 Start Headless Service
                 </Button>
               </div>
             </CardContent>
