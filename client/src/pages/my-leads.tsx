@@ -178,7 +178,7 @@ export default function MyLeads() {
               value={searchTerm}
               onChange={(e) => {
                 setSearchTerm(e.target.value);
-                resetFilters();
+                setCurrentPage(1);
               }}
               className="pl-10 h-11 text-base"
             />
@@ -193,7 +193,7 @@ export default function MyLeads() {
                   <label className="text-sm font-medium text-gray-700">Status</label>
                   <Select value={statusFilter} onValueChange={(value) => {
                     setStatusFilter(value);
-                    resetFilters();
+                    setCurrentPage(1);
                   }}>
                     <SelectTrigger data-testid="select-status-filter" className="h-11">
                       <SelectValue placeholder="All Statuses" />
@@ -211,7 +211,7 @@ export default function MyLeads() {
                   <label className="text-sm font-medium text-gray-700">Source</label>
                   <Select value={sourceFilter} onValueChange={(value) => {
                     setSourceFilter(value);
-                    resetFilters();
+                    setCurrentPage(1);
                   }}>
                     <SelectTrigger data-testid="select-source-filter" className="h-11">
                       <SelectValue placeholder="All Sources" />
@@ -256,7 +256,7 @@ export default function MyLeads() {
                       value={socialMediaFilter}
                       onChange={(e) => {
                         setSocialMediaFilter(e.target.value);
-                        resetFilters();
+                        setCurrentPage(1);
                       }}
                       className="h-10"
                     />
@@ -269,7 +269,7 @@ export default function MyLeads() {
                       value={additionalInfoFilter}
                       onChange={(e) => {
                         setAdditionalInfoFilter(e.target.value);
-                        resetFilters();
+                        setCurrentPage(1);
                       }}
                       className="h-10"
                     />
