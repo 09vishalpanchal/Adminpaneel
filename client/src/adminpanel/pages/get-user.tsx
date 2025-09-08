@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AdminLayout } from "@/adminpanel/components/admin-layout";
+import { apiRequest } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,7 +72,10 @@ export default function GetUserPage() {
   // Fetch user data from Freelancer API via our backend proxy
   const { data, isLoading, error, refetch } = useQuery<ApiResponse>({
     queryKey: ["/api/freelancer-user", userId],
-    queryFn: () => apiRequest("GET", `/api/freelancer-user/${userId}`),
+    queryFn: async () => {
+      const response = await apiRequest("GET", `/api/freelancer-user/${userId}`);
+      return response.json();
+    },
     enabled: shouldFetch,
   });
 
