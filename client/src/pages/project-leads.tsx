@@ -6,18 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { User, Trash2, Edit, Plus, Eye, Filter, Mail, Phone, Globe, AtSign, MapPin, Star, Trophy, Calendar } from "lucide-react";
+import { User, Trash2, Filter, Clock, MapPin, DollarSign, Star, Bookmark } from "lucide-react";
 import { type Project } from "@shared/schema";
 import { useState } from "react";
-import { ProjectEditPopup } from "@/components/project-edit-popup";
-import { ProjectViewPopup } from "@/components/project-view-popup";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 export default function ProjectLeadsPage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [editingProject, setEditingProject] = useState<Project | null>(null);
-  const [showAddLead, setShowAddLead] = useState(false);
-  const [viewingProject, setViewingProject] = useState<Project | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [sourceFilter, setSourceFilter] = useState<string>("");
   const [searchFilter, setSearchFilter] = useState<string>("");
@@ -71,7 +67,67 @@ export default function ProjectLeadsPage() {
   });
 
   const formatDescription = (text: string) => {
-    return text.replace(/\\n/g, '\n').replace(/\\r/g, '');
+    return text
+      .split('\n')
+      .map((line, index) => (
+        <span key={index}>
+          {line}
+          {index < text.split('\n').length - 1 && <br />}
+        </span>
+      ));
+  };
+
+  const formatTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = Date.now();
+    const diff = now - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor(diff / (1000 * 60));
+
+    if (days > 0) return `${days} day${days > 1 ? 's' : ''} ago`;
+    if (hours > 0) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+    if (minutes > 0) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    return "Just now";
+  };
+
+  const formatBudget = (currency: any, budget: any, projectType: string) => {
+    if (!budget || !currency) return "Budget not specified";
+    const min = budget.minimum || 0;
+    const max = budget.maximum || 0;
+    const hourlyText = projectType === "HOURLY" ? "/hour" : "";
+    if (min === max) return `${currency.sign}${min}${hourlyText}`;
+    return `${currency.sign}${min} - ${currency.sign}${max}${hourlyText}`;
+  };
+
+  const formatRegistrationDate = (timestamp: number) => {
+    if (!timestamp) return "Not available";
+    
+    const registrationDate = new Date(timestamp * 1000);
+    const now = new Date();
+    const diffTime = now.getTime() - registrationDate.getTime();
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return "today";
+    if (diffDays === 1) return "yesterday";
+    if (diffDays < 30) return `${diffDays} days ago`;
+    
+    const diffYears = Math.floor(diffDays / 365);
+    const remainingAfterYears = diffDays % 365;
+    const diffMonths = Math.floor(remainingAfterYears / 30);
+    
+    if (diffYears > 0) {
+      if (diffMonths === 0) return `${diffYears} year${diffYears > 1 ? 's' : ''} ago`;
+      return `${diffYears} year${diffYears > 1 ? 's' : ''} ${diffMonths} month${diffMonths > 1 ? 's' : ''} ago`;
+    }
+    
+    const totalMonths = Math.floor(diffDays / 30);
+    const daysAfterMonths = diffDays % 30;
+    
+    if (totalMonths === 1 && daysAfterMonths === 0) return "1 month ago";
+    if (totalMonths === 1) return `1 month ${daysAfterMonths} days ago`;
+    if (daysAfterMonths === 0) return `${totalMonths} months ago`;
+    return `${totalMonths} months ${daysAfterMonths} days ago`;
   };
 
   const handleDeleteProject = async (project: Project) => {
@@ -95,87 +151,83 @@ export default function ProjectLeadsPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">Project Leads</h1>
-            <p className="text-muted-foreground">
-              Your saved projects ({(allProjects as Project[]).length} total, {projects.length} shown)
-            </p>
+      <div className="-mx-6 -my-6">
+        <div className="px-6 py-6 space-y-6">
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold">Project Leads</h1>
+              <p className="text-muted-foreground">
+                Your saved projects ({(allProjects as Project[]).length} total, {projects.length} shown)
+              </p>
+            </div>
           </div>
-          <Button
-            onClick={() => setShowAddLead(true)}
-            className="bg-green-600 hover:bg-green-700 text-white"
-            data-testid="button-add-new-lead"
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Add New Lead
-          </Button>
         </div>
 
         {/* Filters */}
-        <div className="flex gap-4 items-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-gray-500" />
-            <span className="text-sm font-medium">Filters:</span>
-          </div>
-          <div className="flex gap-4 flex-wrap">
-            <div>
-              <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Search</label>
-              <input
-                type="text"
-                placeholder="Search by name, email, phone, username..."
-                value={searchFilter}
-                onChange={(e) => setSearchFilter(e.target.value)}
-                className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 w-64"
-                data-testid="filter-search"
-              />
+        <div className="px-6">
+          <div className="flex gap-4 items-center p-4 bg-gray-50 dark:bg-gray-900 rounded-lg border">
+            <div className="flex items-center gap-2">
+              <Filter className="w-4 h-4 text-gray-500" />
+              <span className="text-sm font-medium">Filters:</span>
             </div>
-            <div>
-              <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Status</label>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
-                data-testid="filter-status"
-              >
-                <option value="">All Statuses</option>
-                <option value="New">New</option>
-                <option value="Reached">Reached</option>
-                <option value="Not Reached">Not Reached</option>
-                <option value="Connected">Connected</option>
-                <option value="Cancelled">Cancelled</option>
-                <option value="Converted">Converted</option>
-                <option value="Callback">Callback</option>
-              </select>
-            </div>
-            <div>
-              <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Source</label>
-              <select
-                value={sourceFilter}
-                onChange={(e) => setSourceFilter(e.target.value)}
-                className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
-                data-testid="filter-source"
-              >
-                <option value="">All Sources</option>
-                <option value="Manual">Manual</option>
-                <option value="Freelance">Freelance</option>
-                <option value="Referral">Referral</option>
-                <option value="Website">Website</option>
-                <option value="Social Media">Social Media</option>
-                <option value="Other">Other</option>
-              </select>
+            <div className="flex gap-4 flex-wrap">
+              <div>
+                <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Search</label>
+                <input
+                  type="text"
+                  placeholder="Search by name, email, phone, username..."
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 w-64"
+                  data-testid="filter-search"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Status</label>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                  data-testid="filter-status"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="New">New</option>
+                  <option value="Reached">Reached</option>
+                  <option value="Not Reached">Not Reached</option>
+                  <option value="Connected">Connected</option>
+                  <option value="Cancelled">Cancelled</option>
+                  <option value="Converted">Converted</option>
+                  <option value="Callback">Callback</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">Source</label>
+                <select
+                  value={sourceFilter}
+                  onChange={(e) => setSourceFilter(e.target.value)}
+                  className="px-3 py-1 text-sm border rounded-md bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600"
+                  data-testid="filter-source"
+                >
+                  <option value="">All Sources</option>
+                  <option value="Manual">Manual</option>
+                  <option value="Freelance">Freelance</option>
+                  <option value="Referral">Referral</option>
+                  <option value="Website">Website</option>
+                  <option value="Social Media">Social Media</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Project listings */}
-        <div className="space-y-2">
+        {/* Project listings - full width */}
+        <div className="px-6 space-y-4">
           {isLoading
             ? Array.from({ length: 5 }).map((_, index) => (
                 <Card key={index}>
-                  <CardContent className="p-4">
+                  <CardContent className="p-6">
                     <div className="space-y-3">
                       <Skeleton className="h-6 w-3/4" />
                       <Skeleton className="h-4 w-full" />
@@ -190,211 +242,234 @@ export default function ProjectLeadsPage() {
               ))
             : (projects as Project[]).map((project: Project) => {
                 return (
-                  <Card key={project.id} className="hover:shadow-md transition-shadow duration-200">
-                    <CardContent className="p-3">
-                      <div className="grid grid-cols-2 gap-4 mb-3">
-                        {/* Client Contact Details */}
-                        <div>
-                          <h4 className="text-sm font-semibold text-blue-600 dark:text-blue-400 mb-2 flex items-center">
-                            <User className="w-3 h-3 mr-1" /> Client Contact
-                          </h4>
-                          <div className="bg-blue-50 dark:bg-blue-950/20 p-2 rounded border border-blue-200 dark:border-blue-800 text-sm space-y-1">
-                            {project.clientName && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">Name:</span>
-                                <span className="text-gray-900 dark:text-white font-medium">{project.clientName}</span>
-                              </div>
+                  <Card key={project.id} className="group hover:shadow-xl transition-all duration-300 border-l-4 border-gradient-to-r from-blue-500 to-purple-600 bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-900 dark:to-blue-950/30">
+                    <CardContent className="p-6">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold mb-2 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent group-hover:from-purple-600 group-hover:to-blue-600 transition-all duration-300" data-testid={`project-title-${project.id}`}>
+                            {project.title}
+                          </h3>
+                          
+                          {/* Project badges */}
+                          <div className="flex space-x-2 mb-3">
+                            {project.leadStatus && (
+                              <Badge className={`text-xs shadow-lg ${
+                                project.leadStatus === "New" ? "bg-gradient-to-r from-blue-400 to-blue-600 text-white" :
+                                project.leadStatus === "Reached" ? "bg-gradient-to-r from-yellow-400 to-yellow-600 text-white" :
+                                project.leadStatus === "Not Reached" ? "bg-gradient-to-r from-red-400 to-red-600 text-white" :
+                                project.leadStatus === "Connected" ? "bg-gradient-to-r from-green-400 to-green-600 text-white" :
+                                project.leadStatus === "Cancelled" ? "bg-gradient-to-r from-gray-400 to-gray-600 text-white" :
+                                project.leadStatus === "Converted" ? "bg-gradient-to-r from-purple-400 to-purple-600 text-white" :
+                                project.leadStatus === "Callback" ? "bg-gradient-to-r from-orange-400 to-orange-600 text-white" :
+                                "bg-gradient-to-r from-gray-400 to-gray-600 text-white"
+                              }`}>
+                                {project.leadStatus}
+                              </Badge>
                             )}
-                            {project.clientEmail && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">Email:</span>
-                                <a href={`mailto:${project.clientEmail}`} className="text-blue-600 dark:text-blue-400 hover:underline truncate ml-2">{project.clientEmail}</a>
-                              </div>
-                            )}
-                            {project.clientPhone && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">Phone:</span>
-                                <a href={`tel:${project.clientPhone}`} className="text-blue-600 dark:text-blue-400 hover:underline">{project.clientPhone}</a>
-                              </div>
-                            )}
-                            {project.facebookUrl && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">Facebook:</span>
-                                <a href={project.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>
-                              </div>
-                            )}
-                            {project.linkedinUrl && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">LinkedIn:</span>
-                                <a href={project.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>
-                              </div>
-                            )}
-                            {project.otherUrl && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-600 dark:text-gray-400">Website:</span>
-                                <a href={project.otherUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Link</a>
-                              </div>
+                            {project.leadSource && (
+                              <Badge className={`text-xs shadow-lg ${
+                                project.leadSource === "Freelance" ? "bg-gradient-to-r from-orange-400 to-orange-600 text-white" :
+                                project.leadSource === "Manual" ? "bg-gradient-to-r from-teal-400 to-teal-600 text-white" :
+                                project.leadSource === "Referral" ? "bg-gradient-to-r from-pink-400 to-pink-600 text-white" :
+                                "bg-gradient-to-r from-gray-400 to-gray-600 text-white"
+                              }`}>
+                                {project.leadSource}
+                              </Badge>
                             )}
                           </div>
-                        </div>
 
-                        {/* Project Owner Details */}
-                        {project.ownerData && (
-                          <div>
-                            <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-2 flex items-center">
-                              <User className="w-3 h-3 mr-1" /> Project Owner
-                            </h4>
-                            <div className="bg-gray-50 dark:bg-gray-800/50 p-2 rounded border border-gray-200 dark:border-gray-700">
-                              {(project.ownerData as any)?.display_name && (
-                                <div className="flex items-center mb-2 pb-2 border-b border-gray-200 dark:border-gray-700">
-                                  {(project.ownerData as any)?.avatar ? (
-                                    <img 
-                                      src={(project.ownerData as any).avatar} 
-                                      alt="Owner avatar" 
-                                      className="w-8 h-8 rounded-full object-cover mr-2"
-                                      onError={(e) => {
-                                        e.currentTarget.style.display = 'none';
-                                        e.currentTarget.nextElementSibling.style.display = 'flex';
-                                      }}
-                                    />
-                                  ) : null}
-                                  <div className={`w-8 h-8 bg-gray-300 dark:bg-gray-600 rounded-full flex items-center justify-center mr-2 ${(project.ownerData as any)?.avatar ? 'hidden' : ''}`}>
-                                    <User className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-                                  </div>
-                                  <div>
-                                    <div className="text-sm font-medium text-gray-900 dark:text-white">{(project.ownerData as any).display_name}</div>
-                                    {(project.ownerData as any)?.username && (
-                                      <div className="text-sm text-gray-600 dark:text-gray-400">@{(project.ownerData as any).username}</div>
-                                    )}
-                                  </div>
-                                </div>
-                              )}
-                              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                          {/* Project Owner Information */}
+                          {project.ownerData && (
+                            <div className="mb-4 p-3 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                              <div className="flex items-center mb-3">
+                                <Avatar className="w-8 h-8 mr-3">
+                                  <AvatarImage 
+                                    src={(project.ownerData as any)?.avatar} 
+                                    alt={(project.ownerData as any)?.display_name || "User"}
+                                  />
+                                  <AvatarFallback>
+                                    <User className="w-4 h-4" />
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="font-medium text-sm">Project Owner</span>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
                                 {project.freelancerId && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Project ID:</span>
-                                    <span className="text-gray-900 dark:text-white font-mono text-xs">{project.freelancerId}</span>
+                                  <div>
+                                    <span className="text-muted-foreground">Project ID:</span> {project.freelancerId}
                                   </div>
                                 )}
                                 {project.ownerId && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Owner ID:</span>
-                                    <span className="text-gray-900 dark:text-white font-mono text-xs">{project.ownerId}</span>
-                                  </div>
-                                )}
-                                {(project.ownerData as any)?.display_name && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Public Name:</span>
-                                    <span className="text-gray-900 dark:text-white">{(project.ownerData as any).display_name}</span>
+                                  <div>
+                                    <span className="text-muted-foreground">Owner ID:</span> {project.ownerId}
                                   </div>
                                 )}
                                 {(project.ownerData as any)?.username && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Username:</span>
-                                    <span className="text-gray-900 dark:text-white">@{(project.ownerData as any).username}</span>
+                                  <div>
+                                    <span className="text-muted-foreground">Username:</span> @{(project.ownerData as any).username}
+                                  </div>
+                                )}
+                                {(project.ownerData as any)?.display_name && (
+                                  <div>
+                                    <span className="text-muted-foreground">Public Name:</span> {(project.ownerData as any).display_name}
                                   </div>
                                 )}
                                 {(project.ownerData as any)?.location?.country && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Location:</span>
-                                    <span className="text-gray-900 dark:text-white">
-                                      {(project.ownerData as any).location.city ? `${(project.ownerData as any).location.city}, ` : ''}
-                                      {(project.ownerData as any).location.country}
-                                    </span>
+                                  <div>
+                                    <span className="text-muted-foreground">Location:</span> {
+                                      [(project.ownerData as any).location?.city, (project.ownerData as any).location?.country]
+                                        .filter(Boolean)
+                                        .join(", ")
+                                    }
                                   </div>
                                 )}
                                 {(project.ownerData as any)?.reviews !== undefined && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Reviews:</span>
-                                    <span className="text-gray-900 dark:text-white">{(project.ownerData as any).reviews} reviews</span>
+                                  <div>
+                                    <span className="text-muted-foreground">Reviews:</span> {(project.ownerData as any).reviews} reviews
                                   </div>
                                 )}
                                 {(project.ownerData as any)?.registration_date && (
-                                  <div className="flex justify-between col-span-2">
-                                    <span className="text-gray-600 dark:text-gray-400">Registered:</span>
-                                    <span className="text-gray-900 dark:text-white">
-                                      {(() => {
-                                        const regDate = new Date((project.ownerData as any).registration_date * 1000);
-                                        const now = new Date();
-                                        const diffTime = now.getTime() - regDate.getTime();
-                                        const diffYears = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 365));
-                                        const diffMonths = Math.floor((diffTime % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
-                                        return `${diffYears}y ${diffMonths}m ago`;
-                                      })()} 
-                                    </span>
+                                  <div>
+                                    <span className="text-muted-foreground">Registered:</span> {formatRegistrationDate((project.ownerData as any).registration_date)}
                                   </div>
                                 )}
-                                {(project.ownerData as any)?.hourly_rate && (
-                                  <div className="flex justify-between">
-                                    <span className="text-gray-600 dark:text-gray-400">Rate:</span>
-                                    <span className="text-gray-900 dark:text-white">${(project.ownerData as any).hourly_rate}/hr</span>
+                                {(project.ownerData as any)?.role && (
+                                  <div>
+                                    <span className="text-muted-foreground">Role:</span> {(project.ownerData as any).role}
+                                  </div>
+                                )}
+                                {(project.ownerData as any)?.company && (
+                                  <div>
+                                    <span className="text-muted-foreground">Company:</span> {(project.ownerData as any).company}
                                   </div>
                                 )}
                               </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
+                          )}
 
-                      {/* Status and Source Badges */}
-                      <div className="mb-2 flex gap-1 flex-wrap">
-                        {project.leadStatus && (
-                          <Badge className={`text-xs font-medium ${
-                            project.leadStatus === "New" ? "bg-blue-100 text-blue-800 border-blue-200" :
-                            project.leadStatus === "Reached" ? "bg-yellow-100 text-yellow-800 border-yellow-200" :
-                            project.leadStatus === "Not Reached" ? "bg-red-100 text-red-800 border-red-200" :
-                            project.leadStatus === "Connected" ? "bg-green-100 text-green-800 border-green-200" :
-                            project.leadStatus === "Cancelled" ? "bg-gray-100 text-gray-800 border-gray-200" :
-                            project.leadStatus === "Converted" ? "bg-purple-100 text-purple-800 border-purple-200" :
-                            project.leadStatus === "Callback" ? "bg-orange-100 text-orange-800 border-orange-200" :
-                            "bg-gray-100 text-gray-800 border-gray-200"
-                          }`}>
-                            Status: {project.leadStatus}
-                          </Badge>
-                        )}
-                        {project.leadSource && (
-                          <Badge className={`text-xs font-medium ${
-                            project.leadSource === "Freelance" ? "bg-orange-100 text-orange-800 border-orange-200" :
-                            project.leadSource === "Manual" ? "bg-teal-100 text-teal-800 border-teal-200" :
-                            project.leadSource === "Referral" ? "bg-pink-100 text-pink-800 border-pink-200" :
-                            "bg-gray-100 text-gray-800 border-gray-200"
-                          }`}>
-                            Source: {project.leadSource}
-                          </Badge>
-                        )}
-                      </div>
+                          {/* Client Contact Information */}
+                          {(project.clientName || project.clientEmail || project.clientPhone || project.facebookUrl || project.linkedinUrl || project.otherUrl) && (
+                            <div className="mb-4 p-3 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/50 dark:to-cyan-950/50 rounded-lg border border-blue-200 dark:border-blue-800">
+                              <div className="flex items-center mb-3">
+                                <User className="w-4 h-4 mr-2" />
+                                <span className="font-medium text-sm">Client Contact</span>
+                              </div>
+                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
+                                {project.clientName && (
+                                  <div>
+                                    <span className="text-muted-foreground">Name:</span> {project.clientName}
+                                  </div>
+                                )}
+                                {project.clientEmail && (
+                                  <div>
+                                    <span className="text-muted-foreground">Email:</span> <a href={`mailto:${project.clientEmail}`} className="text-blue-600 dark:text-blue-400 hover:underline">{project.clientEmail}</a>
+                                  </div>
+                                )}
+                                {project.clientPhone && (
+                                  <div>
+                                    <span className="text-muted-foreground">Phone:</span> <a href={`tel:${project.clientPhone}`} className="text-blue-600 dark:text-blue-400 hover:underline">{project.clientPhone}</a>
+                                  </div>
+                                )}
+                                {project.facebookUrl && (
+                                  <div>
+                                    <span className="text-muted-foreground">Facebook:</span> <a href={project.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>
+                                  </div>
+                                )}
+                                {project.linkedinUrl && (
+                                  <div>
+                                    <span className="text-muted-foreground">LinkedIn:</span> <a href={project.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>
+                                  </div>
+                                )}
+                                {project.otherUrl && (
+                                  <div>
+                                    <span className="text-muted-foreground">Website:</span> <a href={project.otherUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">Link</a>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
 
-                      {/* Action buttons */}
-                      <div className="flex space-x-1 pt-2 border-t border-gray-200 dark:border-gray-700">
-                        <Button
-                          size="sm"
-                          onClick={() => setViewingProject(project)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 text-xs h-7"
-                          data-testid={`button-view-${project.id}`}
-                        >
-                          <Eye className="w-3 h-3 mr-1" />
-                          View
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => setEditingProject(project)}
-                          className="bg-green-600 hover:bg-green-700 text-white px-2 py-1 text-xs h-7"
-                          data-testid={`button-edit-${project.id}`}
-                        >
-                          <Edit className="w-3 h-3 mr-1" />
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => handleDeleteProject(project)}
-                          disabled={deleteProjectMutation.isPending}
-                          className="bg-red-600 hover:bg-red-700 text-white px-2 py-1 text-xs h-7"
-                          variant="destructive"
-                          data-testid={`button-delete-${project.id}`}
-                        >
-                          <Trash2 className="w-3 h-3 mr-1" />
-                          {deleteProjectMutation.isPending ? "Removing..." : "Remove"}
-                        </Button>
+                          {/* Project Description */}
+                          {project.description && (
+                            <div className="mb-4">
+                              <h4 className="font-medium mb-2">Description:</h4>
+                              <div className="bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-950/50 dark:to-gray-950/50 p-3 rounded-lg border border-slate-200 dark:border-slate-800 text-sm text-slate-700 dark:text-slate-300">
+                                {formatDescription(project.description)}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Budget Information */}
+                          {project.currency && project.budget && (
+                            <div className="mb-4">
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950/50 dark:to-green-950/50 p-3 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                                  <div className="flex items-center text-emerald-700 dark:text-emerald-300 mb-1">
+                                    <DollarSign className="w-4 h-4 mr-1" />
+                                    <span className="text-xs font-medium">Budget</span>
+                                  </div>
+                                  <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
+                                    {formatBudget(project.currency, project.budget, project.type || "")}
+                                  </p>
+                                </div>
+                                
+                                {project.bid_stats && (
+                                  <>
+                                    <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/50 dark:to-indigo-950/50 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+                                      <div className="flex items-center text-blue-700 dark:text-blue-300 mb-1">
+                                        <User className="w-4 h-4 mr-1" />
+                                        <span className="text-xs font-medium">Bids</span>
+                                      </div>
+                                      <p className="text-sm font-semibold text-blue-900 dark:text-blue-100">
+                                        {project.bid_stats.bid_count || 0} bids
+                                      </p>
+                                    </div>
+                                    
+                                    <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/50 dark:to-pink-950/50 p-3 rounded-lg border border-purple-200 dark:border-purple-800">
+                                      <div className="flex items-center text-purple-700 dark:text-purple-300 mb-1">
+                                        <DollarSign className="w-4 h-4 mr-1" />
+                                        <span className="text-xs font-medium">Avg Bid</span>
+                                      </div>
+                                      <p className="text-sm font-semibold text-purple-900 dark:text-purple-100">
+                                        {project.bid_stats.bid_avg ? `${project.currency?.sign}${project.bid_stats.bid_avg.toFixed(2)}` : 'No bids yet'}
+                                      </p>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Time Information */}
+                          {project.submitdate && (
+                            <div className="mb-4">
+                              <div className="bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/50 dark:to-yellow-950/50 p-3 rounded-lg border border-amber-200 dark:border-amber-800">
+                                <div className="flex items-center text-amber-700 dark:text-amber-300 mb-1">
+                                  <Clock className="w-4 h-4 mr-1" />
+                                  <span className="text-xs font-medium">Project Posted</span>
+                                </div>
+                                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                                  {formatTimeAgo(project.submitdate)}
+                                </p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Action button - only remove */}
+                        <div className="ml-6">
+                          <Button
+                            size="sm"
+                            onClick={() => handleDeleteProject(project)}
+                            disabled={deleteProjectMutation.isPending}
+                            className="bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 text-white shadow-lg hover:shadow-xl transition-all duration-200"
+                            variant="destructive"
+                            data-testid={`button-delete-${project.id}`}
+                          >
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            {deleteProjectMutation.isPending ? "Removing..." : "Remove"}
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -415,34 +490,6 @@ export default function ProjectLeadsPage() {
               <a href="/explore-fl">Explore Projects</a>
             </Button>
           </div>
-        )}
-
-        {/* Edit Popup */}
-        {editingProject && (
-          <ProjectEditPopup
-            project={editingProject}
-            isOpen={!!editingProject}
-            onClose={() => setEditingProject(null)}
-            mode="edit"
-          />
-        )}
-
-        {/* Add New Lead Popup */}
-        {showAddLead && (
-          <ProjectEditPopup
-            isOpen={showAddLead}
-            onClose={() => setShowAddLead(false)}
-            mode="create"
-          />
-        )}
-
-        {/* View Project Details Popup */}
-        {viewingProject && (
-          <ProjectViewPopup
-            project={viewingProject}
-            isOpen={!!viewingProject}
-            onClose={() => setViewingProject(null)}
-          />
         )}
       </div>
     </AdminLayout>
