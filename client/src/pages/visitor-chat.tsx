@@ -259,114 +259,36 @@ export default function VisitorChat() {
     }
   };
 
-  // Fetch Freelancer self data using popup window approach (automated with user's session)
+  // Fetch Freelancer self data using simplified popup approach
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
     
     try {
+      // Create a simple popup that users can use to copy data
       const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
       
-      // Create a small popup window to load the API
-      const popup = window.open(apiUrl, 'freelancer_self', 'width=1,height=1,left=-1000,top=-1000');
+      // Open popup for user to see data
+      const popup = window.open(apiUrl, 'freelancer_self', 'width=800,height=600,resizable=yes,scrollbars=yes');
       
       if (!popup) {
         throw new Error('Popup blocked - please allow popups for this site');
       }
       
-      // Set up promise to handle popup data
-      const dataPromise = new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          popup.close();
-          reject(new Error('Timeout: Unable to load self API data'));
-        }, 15000); // 15 second timeout
-        
-        // Listen for messages from the popup
-        const messageHandler = (event: MessageEvent) => {
-          if (event.origin !== 'https://www.freelancer.com') return;
-          
-          try {
-            clearTimeout(timeout);
-            popup.close();
-            window.removeEventListener('message', messageHandler);
-            resolve(event.data);
-          } catch (err) {
-            window.removeEventListener('message', messageHandler);
-            reject(new Error('Failed to parse API response'));
-          }
-        };
-        
-        window.addEventListener('message', messageHandler);
-        
-        // Check popup periodically and inject script to send data back
-        const checkPopup = setInterval(() => {
-          try {
-            if (popup.closed) {
-              clearInterval(checkPopup);
-              clearTimeout(timeout);
-              window.removeEventListener('message', messageHandler);
-              reject(new Error('Popup was closed'));
-              return;
-            }
-            
-            // Try to inject script into popup to send data back
-            try {
-              const popupDoc = popup.document;
-              if (popupDoc && popupDoc.body) {
-                const bodyText = popupDoc.body.textContent || popupDoc.body.innerText || '';
-                if (bodyText.trim() && bodyText.startsWith('{')) {
-                  // Inject script to send data to parent
-                  const script = popupDoc.createElement('script');
-                  script.textContent = `
-                    try {
-                      const data = ${bodyText};
-                      window.opener.postMessage(data, '*');
-                      window.close();
-                    } catch(e) {
-                      console.error('Failed to send data:', e);
-                    }
-                  `;
-                  popupDoc.head.appendChild(script);
-                  clearInterval(checkPopup);
-                }
-              }
-            } catch (corsError) {
-              // If we can't access the popup due to CORS, try alternative approach
-              setTimeout(() => {
-                try {
-                  if (popup.location && popup.location.href.includes('freelancer.com')) {
-                    // Popup loaded successfully, give it time to process
-                    popup.eval(`
-                      try {
-                        const bodyText = document.body.textContent || document.body.innerText;
-                        if (bodyText && bodyText.startsWith('{')) {
-                          const data = JSON.parse(bodyText);
-                          window.opener.postMessage(data, '*');
-                          window.close();
-                        }
-                      } catch(e) {
-                        console.error('Popup script error:', e);
-                      }
-                    `);
-                  }
-                } catch (e) {
-                  // Continue waiting
-                }
-              }, 2000);
-            }
-          } catch (err) {
-            // Continue waiting for popup to load
-          }
-        }, 1000);
-      });
+      // Show instructions and wait for manual input
+      setFreelancerSelfError(null);
+      setIsLoadingFreelancerSelf(false);
       
-      const data = await dataPromise;
-      setFreelancerSelfData(data);
+      // Create a simple promise that waits for user to paste data
+      const waitForData = () => {
+        setFreelancerSelfError('INSTRUCTIONS: 1) A popup opened with your Freelancer Self API data. 2) Copy the entire JSON response from the popup. 3) Paste it in the text area below and click "Load Data".');
+      };
+      
+      waitForData();
       
     } catch (error) {
       console.error('Freelancer Self API Error:', error);
-      setFreelancerSelfError(`Popup approach failed: ${error instanceof Error ? error.message : 'Unknown error'}. Browser security prevents automated access to the authenticated API.`);
-    } finally {
+      setFreelancerSelfError(`Error opening popup: ${error instanceof Error ? error.message : 'Unknown error'}`);
       setIsLoadingFreelancerSelf(false);
     }
   };
