@@ -259,15 +259,25 @@ export default function VisitorChat() {
     }
   };
 
-  // Fetch Freelancer self data
+  // Fetch Freelancer self data directly from browser (with user's cookies)
   const fetchFreelancerSelfData = async () => {
     setIsLoadingFreelancerSelf(true);
     setFreelancerSelfError(null);
     try {
-      const response = await fetch('/api/freelancer-self');
+      // Call the API directly from the browser - this will include the user's session cookies
+      const apiUrl = "https://www.freelancer.com/api/users/0.1/self?status=true&marketing_mobile_number=true&limited_account=true&secure_phone=true&directory_follow_preferences=true&nominated_payment_control_status=true&operating_areas=true&equipment_group_details=true&webapp=1&compact=true&new_errors=true&new_pools=true";
+      
+      const response = await fetch(apiUrl, {
+        credentials: 'include', // Include cookies for authentication
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+      
       if (!response.ok) {
-        throw new Error('Failed to fetch self data');
+        throw new Error(`API returned ${response.status}: ${response.statusText}`);
       }
+      
       const data = await response.json();
       setFreelancerSelfData(data);
     } catch (error) {
