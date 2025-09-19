@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Professional Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)", 
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)", 
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                }
+            }
+        }
+    };
+    </script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --background: hsl(0 0% 100%);
+            --foreground: hsl(222.2 84% 4.9%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(222.2 84% 4.9%);
+            --primary: hsl(221.2 83.2% 53.3%);
+            --primary-foreground: hsl(210 40% 98%);
+            --secondary: hsl(210 40% 96%);
+            --secondary-foreground: hsl(222.2 47.4% 11.2%);
+            --muted: hsl(210 40% 96%);
+            --muted-foreground: hsl(215.4 16.3% 46.9%);
+            --accent: hsl(142.1 76.2% 36.3%);
+            --accent-foreground: hsl(355.7 100% 97.3%);
+            --destructive: hsl(0 84.2% 60.2%);
+            --destructive-foreground: hsl(210 40% 98%);
+            --border: hsl(214.3 31.8% 91.4%);
+            --input: hsl(214.3 31.8% 91.4%);
+            --ring: hsl(221.2 83.2% 53.3%);
+            --radius: 8px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .sidebar-transition {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .sidebar-collapsed {
+            width: 4rem;
+        }
+
+        .sidebar-expanded {
+            width: 16rem;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar-collapsed {
+                width: 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-secondary min-h-screen">
+
+    <!-- Login Page -->
+    <div id="login-page" class="min-h-screen bg-gradient-to-br from-primary/10 to-accent/10 flex items-center justify-center p-4">
+        <div class="bg-card rounded-lg shadow-xl p-8 w-full max-w-md fade-in">
+            <div class="text-center mb-8">
+                <div class="mx-auto w-16 h-16 bg-primary rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-shield-alt text-primary-foreground text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-foreground mb-2">Admin Login</h1>
+                <p class="text-muted-foreground">Enter your credentials to access the admin panel</p>
+            </div>
+
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label for="email" class="block text-sm font-medium text-foreground mb-2">Email Address</label>
+                    <div class="relative">
+                        <i class="fas fa-envelope absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        <input type="email" id="email" name="email" required
+                            class="w-full pl-10 pr-4 py-3 border border-border rounded-md focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground"
+                            placeholder="admin@company.com">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-medium text-foreground mb-2">Password</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        <input type="password" id="password" name="password" required
+                            class="w-full pl-10 pr-10 py-3 border border-border rounded-md focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground"
+                            placeholder="••••••••">
+                        <button type="button" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center">
+                        <input type="checkbox" class="w-4 h-4 text-primary border-border rounded focus:ring-ring">
+                        <span class="ml-2 text-sm text-muted-foreground">Remember me</span>
+                    </label>
+                    <a href="#" class="text-sm text-primary hover:underline">Forgot password?</a>
+                </div>
+
+                <button type="submit" 
+                    class="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3 px-4 rounded-md transition-colors duration-200 flex items-center justify-center space-x-2">
+                    <span>Sign In</span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Admin Panel -->
+    <div id="admin-panel" class="hidden min-h-screen bg-background">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed left-0 top-0 h-full bg-card border-r border-border sidebar-transition sidebar-expanded z-40">
+            <div class="flex items-center justify-between p-4 border-b border-border">
+                <div class="flex items-center space-x-3 overflow-hidden">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-shield-alt text-primary-foreground"></i>
+                    </div>
+                    <span id="sidebar-title" class="font-semibold text-foreground whitespace-nowrap">Admin Panel</span>
+                </div>
+                <button id="sidebar-toggle" class="p-1 hover:bg-muted rounded transition-colors">
+                    <i class="fas fa-bars text-muted-foreground"></i>
+                </button>
+            </div>
+
+            <nav class="p-4 space-y-2">
+                <!-- @COMPONENT: SidebarNavigation -->
+                <a href="#dashboard" class="nav-item active flex items-center space-x-3 p-3 rounded-lg bg-primary/10 text-primary transition-colors">
+                    <i class="fas fa-tachometer-alt w-5 text-center"></i>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+                <a href="#users" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    <i class="fas fa-users w-5 text-center"></i>
+                    <span class="nav-text">Users</span>
+                </a>
+                <a href="#settings" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    <i class="fas fa-cog w-5 text-center"></i>
+                    <span class="nav-text">Settings</span>
+                </a>
+                <a href="#analytics" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    <i class="fas fa-chart-bar w-5 text-center"></i>
+                    <span class="nav-text">Analytics</span>
+                </a>
+                <a href="#reports" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+                    <i class="fas fa-file-alt w-5 text-center"></i>
+                    <span class="nav-text">Reports</span>
+                </a>
+                <!-- @END_COMPONENT: SidebarNavigation -->
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <div id="main-content" class="sidebar-transition" style="margin-left: 16rem;">
+            <!-- Header -->
+            <header class="bg-card border-b border-border p-4 sticky top-0 z-30">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <h1 class="text-xl font-semibold text-foreground">Dashboard</h1>
+                        <nav class="hidden md:flex space-x-1">
+                            <span class="text-muted-foreground text-sm">Admin</span>
+                            <i class="fas fa-chevron-right text-muted-foreground text-xs"></i>
+                            <span class="text-foreground text-sm">Dashboard</span>
+                        </nav>
+                    </div>
+
+                    <div class="flex items-center space-x-4">
+                        <!-- Notifications -->
+                        <button class="p-2 hover:bg-muted rounded-lg transition-colors relative">
+                            <i class="fas fa-bell text-muted-foreground"></i>
+                            <span class="absolute -top-1 -right-1 w-3 h-3 bg-destructive rounded-full text-xs"></span>
+                        </button>
+
+                        <!-- User Menu -->
+                        <div class="relative">
+                            <button id="user-menu-toggle" class="flex items-center space-x-3 p-2 hover:bg-muted rounded-lg transition-colors">
+                                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                                    <span class="text-primary-foreground text-sm font-medium">JD</span>
+                                </div>
+                                <div class="hidden sm:block text-left">
+                                    <p class="text-sm font-medium text-foreground">John Doe</p>
+                                    <p class="text-xs text-muted-foreground">Administrator</p>
+                                </div>
+                                <i class="fas fa-chevron-down text-muted-foreground text-sm"></i>
+                            </button>
+
+                            <!-- Dropdown Menu -->
+                            <div id="user-dropdown" class="hidden absolute right-0 top-full mt-2 w-48 bg-card border border-border rounded-lg shadow-lg py-2 z-50">
+                                <a href="#profile" class="flex items-center space-x-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                                    <i class="fas fa-user w-4"></i>
+                                    <span>Profile</span>
+                                </a>
+                                <button id="change-password-btn" class="w-full flex items-center space-x-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                                    <i class="fas fa-key w-4"></i>
+                                    <span>Change Password</span>
+                                </button>
+                                <hr class="my-2 border-border">
+                                <button id="logout-btn" class="w-full flex items-center space-x-3 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors">
+                                    <i class="fas fa-sign-out-alt w-4"></i>
+                                    <span>Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <main class="p-6">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-muted-foreground text-sm mb-1">Total Users</p>
+                                <p class="text-2xl font-bold text-foreground">1,234</p>
+                                <p class="text-accent text-sm flex items-center mt-2">
+                                    <i class="fas fa-arrow-up mr-1"></i>
+                                    +12.5%
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-users text-primary text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-muted-foreground text-sm mb-1">Revenue</p>
+                                <p class="text-2xl font-bold text-foreground">$12,345</p>
+                                <p class="text-accent text-sm flex items-center mt-2">
+                                    <i class="fas fa-arrow-up mr-1"></i>
+                                    +8.2%
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-dollar-sign text-accent text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-muted-foreground text-sm mb-1">Orders</p>
+                                <p class="text-2xl font-bold text-foreground">856</p>
+                                <p class="text-destructive text-sm flex items-center mt-2">
+                                    <i class="fas fa-arrow-down mr-1"></i>
+                                    -3.1%
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-shopping-cart text-orange-500 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-muted-foreground text-sm mb-1">Growth</p>
+                                <p class="text-2xl font-bold text-foreground">23.1%</p>
+                                <p class="text-accent text-sm flex items-center mt-2">
+                                    <i class="fas fa-arrow-up mr-1"></i>
+                                    +2.4%
+                                </p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-chart-line text-purple-500 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts and Tables -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <h3 class="text-lg font-semibold text-foreground mb-4">Recent Activity</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center space-x-3 p-3 bg-muted/50 rounded-lg">
+                                <div class="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user-plus text-white text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-foreground">New user registered</p>
+                                    <p class="text-xs text-muted-foreground">2 minutes ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3 p-3 bg-muted/50 rounded-lg">
+                                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                                    <i class="fas fa-shopping-cart text-white text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-foreground">New order received</p>
+                                    <p class="text-xs text-muted-foreground">5 minutes ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3 p-3 bg-muted/50 rounded-lg">
+                                <div class="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-cog text-white text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-foreground">System maintenance completed</p>
+                                    <p class="text-xs text-muted-foreground">15 minutes ago</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <h3 class="text-lg font-semibold text-foreground mb-4">Quick Actions</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button class="p-4 border border-border rounded-lg hover:bg-muted transition-colors text-left">
+                                <i class="fas fa-user-plus text-primary text-xl mb-2"></i>
+                                <p class="font-medium text-foreground">Add User</p>
+                                <p class="text-xs text-muted-foreground">Create new account</p>
+                            </button>
+                            <button class="p-4 border border-border rounded-lg hover:bg-muted transition-colors text-left">
+                                <i class="fas fa-file-export text-accent text-xl mb-2"></i>
+                                <p class="font-medium text-foreground">Export Data</p>
+                                <p class="text-xs text-muted-foreground">Download reports</p>
+                            </button>
+                            <button class="p-4 border border-border rounded-lg hover:bg-muted transition-colors text-left">
+                                <i class="fas fa-cog text-orange-500 text-xl mb-2"></i>
+                                <p class="font-medium text-foreground">Settings</p>
+                                <p class="text-xs text-muted-foreground">System configuration</p>
+                            </button>
+                            <button class="p-4 border border-border rounded-lg hover:bg-muted transition-colors text-left">
+                                <i class="fas fa-chart-bar text-purple-500 text-xl mb-2"></i>
+                                <p class="font-medium text-foreground">Analytics</p>
+                                <p class="text-xs text-muted-foreground">View insights</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="change-password-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-card rounded-lg shadow-xl w-full max-w-md fade-in">
+            <div class="flex items-center justify-between p-6 border-b border-border">
+                <h2 class="text-lg font-semibold text-foreground">Change Password</h2>
+                <button id="close-modal" class="p-1 hover:bg-muted rounded transition-colors">
+                    <i class="fas fa-times text-muted-foreground"></i>
+                </button>
+            </div>
+            
+            <form id="change-password-form" class="p-6 space-y-4">
+                <div>
+                    <label for="current-password" class="block text-sm font-medium text-foreground mb-2">Current Password</label>
+                    <div class="relative">
+                        <i class="fas fa-lock absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        <input type="password" id="current-password" required
+                            class="w-full pl-10 pr-4 py-2 border border-border rounded-md focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground"
+                            placeholder="Enter current password">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="new-password" class="block text-sm font-medium text-foreground mb-2">New Password</label>
+                    <div class="relative">
+                        <i class="fas fa-key absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        <input type="password" id="new-password" required
+                            class="w-full pl-10 pr-4 py-2 border border-border rounded-md focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground"
+                            placeholder="Enter new password">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="confirm-password" class="block text-sm font-medium text-foreground mb-2">Confirm Password</label>
+                    <div class="relative">
+                        <i class="fas fa-check-circle absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground"></i>
+                        <input type="password" id="confirm-password" required
+                            class="w-full pl-10 pr-4 py-2 border border-border rounded-md focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground"
+                            placeholder="Confirm new password">
+                    </div>
+                </div>
+
+                <div class="flex space-x-3 pt-4">
+                    <button type="button" id="cancel-password-change" 
+                        class="flex-1 px-4 py-2 border border-border rounded-md hover:bg-muted transition-colors text-foreground">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                        class="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-md transition-colors">
+                        Update Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+    (function() {
+        'use strict';
+        
+        // Elements
+        const loginPage = document.getElementById('login-page');
+        const adminPanel = document.getElementById('admin-panel');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebar-toggle');
+        const sidebarTitle = document.getElementById('sidebar-title');
+        const mainContent = document.getElementById('main-content');
+        const userMenuToggle = document.getElementById('user-menu-toggle');
+        const userDropdown = document.getElementById('user-dropdown');
+        const logoutBtn = document.getElementById('logout-btn');
+        const changePasswordBtn = document.getElementById('change-password-btn');
+        const changePasswordModal = document.getElementById('change-password-modal');
+        const closeModal = document.getElementById('close-modal');
+        const cancelPasswordChange = document.getElementById('cancel-password-change');
+        const loginForm = document.getElementById('login-form');
+        const changePasswordForm = document.getElementById('change-password-form');
+        const toastContainer = document.getElementById('toast-container');
+
+        let sidebarCollapsed = false;
+
+        // TODO: Implement proper authentication with JWT tokens
+        // TODO: Add session management and persistence
+        // TODO: Implement proper form validation and error handling
+        // TODO: Add API integration for user management
+        // TODO: Implement protected routes
+
+        // Login form handling
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // TODO: Implement actual login logic with API call
+            showToast('Login successful! Welcome to the admin panel.', 'success');
+            setTimeout(() => {
+                loginPage.classList.add('hidden');
+                adminPanel.classList.remove('hidden');
+            }, 1000);
+        });
+
+        // Sidebar toggle
+        sidebarToggle.addEventListener('click', function() {
+            sidebarCollapsed = !sidebarCollapsed;
+            
+            if (sidebarCollapsed) {
+                sidebar.classList.remove('sidebar-expanded');
+                sidebar.classList.add('sidebar-collapsed');
+                mainContent.style.marginLeft = window.innerWidth > 768 ? '4rem' : '0';
+                
+                // Hide text elements
+                document.querySelectorAll('.nav-text').forEach(el => el.style.display = 'none');
+                sidebarTitle.style.display = 'none';
+            } else {
+                sidebar.classList.remove('sidebar-collapsed');
+                sidebar.classList.add('sidebar-expanded');
+                mainContent.style.marginLeft = '16rem';
+                
+                // Show text elements
+                setTimeout(() => {
+                    document.querySelectorAll('.nav-text').forEach(el => el.style.display = 'block');
+                    sidebarTitle.style.display = 'block';
+                }, 150);
+            }
+        });
+
+        // User menu dropdown
+        userMenuToggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            userDropdown.classList.toggle('hidden');
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function() {
+            userDropdown.classList.add('hidden');
+        });
+
+        // Change password modal
+        changePasswordBtn.addEventListener('click', function() {
+            changePasswordModal.classList.remove('hidden');
+            userDropdown.classList.add('hidden');
+        });
+
+        closeModal.addEventListener('click', function() {
+            changePasswordModal.classList.add('hidden');
+        });
+
+        cancelPasswordChange.addEventListener('click', function() {
+            changePasswordModal.classList.add('hidden');
+        });
+
+        // Close modal when clicking outside
+        changePasswordModal.addEventListener('click', function(e) {
+            if (e.target === changePasswordModal) {
+                changePasswordModal.classList.add('hidden');
+            }
+        });
+
+        // Change password form
+        changePasswordForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (newPassword !== confirmPassword) {
+                showToast('Passwords do not match!', 'error');
+                return;
+            }
+
+            // TODO: Implement actual password change logic with API call
+            showToast('Password changed successfully!', 'success');
+            changePasswordModal.classList.add('hidden');
+            changePasswordForm.reset();
+        });
+
+        // Logout functionality
+        logoutBtn.addEventListener('click', function() {
+            // TODO: Implement proper logout with session cleanup
+            showToast('Logged out successfully!', 'success');
+            setTimeout(() => {
+                adminPanel.classList.add('hidden');
+                loginPage.classList.remove('hidden');
+                userDropdown.classList.add('hidden');
+            }, 1000);
+        });
+
+        // Toast notification system
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast bg-card border border-border rounded-lg shadow-lg p-4 max-w-sm ${type === 'error' ? 'border-destructive' : type === 'success' ? 'border-accent' : ''}`;
+            
+            const icon = type === 'success' ? 'fa-check-circle text-accent' : 
+                        type === 'error' ? 'fa-exclamation-circle text-destructive' : 
+                        'fa-info-circle text-primary';
+            
+            toast.innerHTML = `
+                <div class="flex items-start space-x-3">
+                    <i class="fas ${icon} mt-0.5"></i>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-foreground">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="text-muted-foreground hover:text-foreground">
+                        <i class="fas fa-times text-sm"></i>
+                    </button>
+                </div>
+            `;
+
+            toastContainer.appendChild(toast);
+
+            // Auto remove after 5 seconds
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.remove();
+                }
+            }, 5000);
+        }
+
+        // Responsive sidebar handling
+        function handleResize() {
+            if (window.innerWidth <= 768) {
+                if (!sidebarCollapsed) {
+                    mainContent.style.marginLeft = '0';
+                }
+            } else {
+                mainContent.style.marginLeft = sidebarCollapsed ? '4rem' : '16rem';
+            }
+        }
+
+        window.addEventListener('resize', handleResize);
+        handleResize(); // Initial call
+    })();
+    </script>
+</body>
+</html>

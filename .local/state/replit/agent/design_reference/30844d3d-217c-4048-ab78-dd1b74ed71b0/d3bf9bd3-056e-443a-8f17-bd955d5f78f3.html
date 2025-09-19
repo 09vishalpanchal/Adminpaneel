@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Professional Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                },
+                fontFamily: {
+                    sans: ["Inter", "system-ui", "sans-serif"],
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(220 14% 96%);
+            --foreground: hsl(220 9% 9%);
+            --card: hsl(0 0% 100%);
+            --card-foreground: hsl(220 9% 9%);
+            --popover: hsl(0 0% 100%);
+            --popover-foreground: hsl(220 9% 9%);
+            --primary: hsl(220 13% 18%);
+            --primary-foreground: hsl(210 20% 98%);
+            --secondary: hsl(220 9% 42%);
+            --secondary-foreground: hsl(220 9% 95%);
+            --muted: hsl(220 9% 95%);
+            --muted-foreground: hsl(220 9% 42%);
+            --accent: hsl(217 91% 60%);
+            --accent-foreground: hsl(210 20% 98%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(210 20% 98%);
+            --border: hsl(220 13% 91%);
+            --input: hsl(220 13% 91%);
+            --ring: hsl(217 91% 60%);
+            --radius: 0.5rem;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: hsl(var(--background));
+            color: hsl(var(--foreground));
+        }
+
+        .sidebar-transition {
+            transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hover-lift:hover {
+            transform: translateY(-2px);
+            transition: transform 200ms ease;
+        }
+
+        .loading-spinner {
+            border: 2px solid hsl(var(--muted));
+            border-top: 2px solid hsl(var(--accent));
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            transform: translateX(400px);
+            transition: transform 300ms ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- @COMPONENT: LoginPage [initial authentication screen] -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+        <div class="w-full max-w-md">
+            <!-- Login Card -->
+            <div class="bg-card rounded-lg shadow-xl border border-border p-8 fade-in">
+                <div class="text-center mb-8">
+                    <div class="w-16 h-16 bg-primary rounded-xl mx-auto mb-4 flex items-center justify-center">
+                        <i class="fas fa-shield-alt text-2xl text-primary-foreground"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-foreground mb-2">Admin Panel</h1>
+                    <p class="text-muted-foreground">Sign in to your account</p>
+                </div>
+
+                <form id="loginForm" class="space-y-6">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-foreground mb-2">Username</label>
+                        <input 
+                            type="text" 
+                            id="username" 
+                            name="username"
+                            class="w-full px-3 py-2.5 border border-border rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors"
+                            placeholder="Enter username"
+                            data-mock="true"
+                        >
+                        <p class="text-sm text-destructive mt-1 hidden" id="usernameError">Username is required</p>
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-foreground mb-2">Password</label>
+                        <div class="relative">
+                            <input 
+                                type="password" 
+                                id="password" 
+                                name="password"
+                                class="w-full px-3 py-2.5 border border-border rounded-md bg-card text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors pr-10"
+                                placeholder="Enter password"
+                                data-mock="true"
+                            >
+                            <button type="button" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground" onclick="togglePassword()">
+                                <i class="fas fa-eye" id="passwordToggleIcon"></i>
+                            </button>
+                        </div>
+                        <p class="text-sm text-destructive mt-1 hidden" id="passwordError">Password is required</p>
+                    </div>
+
+                    <div class="bg-muted rounded-md p-3 text-sm text-muted-foreground">
+                        <strong>Demo Credentials:</strong><br>
+                        Username: admin<br>
+                        Password: admin123
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        class="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-2.5 rounded-md transition-colors flex items-center justify-center"
+                        data-event="click:handleLogin"
+                    >
+                        <span id="loginButtonText">Sign In</span>
+                        <div class="loading-spinner ml-2 hidden" id="loginSpinner"></div>
+                    </button>
+                </form>
+            </div>
+
+            <div class="text-center mt-6 text-sm text-muted-foreground">
+                <p>Secure admin access with session management</p>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: LoginPage -->
+
+    <!-- @COMPONENT: AdminDashboard [main dashboard with sidebar] -->
+    <div id="adminDashboard" class="min-h-screen bg-background hidden">
+        <!-- Sidebar -->
+        <div id="sidebar" class="fixed left-0 top-0 h-full bg-card border-r border-border sidebar-transition z-40" style="width: 280px;">
+            <!-- Sidebar Header -->
+            <div class="h-16 flex items-center justify-between px-6 border-b border-border">
+                <div id="sidebarLogo" class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-shield-alt text-primary-foreground text-sm"></i>
+                    </div>
+                    <h2 class="font-semibold text-foreground">Admin Panel</h2>
+                </div>
+                <button id="sidebarToggle" class="p-2 hover:bg-muted rounded-md transition-colors">
+                    <i class="fas fa-chevron-left text-muted-foreground"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="p-4 space-y-2">
+                <a href="#" class="flex items-center space-x-3 px-3 py-2.5 rounded-md bg-accent text-accent-foreground font-medium">
+                    <i class="fas fa-home w-5"></i>
+                    <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-3 py-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                    <i class="fas fa-users w-5"></i>
+                    <span class="sidebar-text">Users</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-3 py-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                    <i class="fas fa-chart-bar w-5"></i>
+                    <span class="sidebar-text">Analytics</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-3 py-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                    <i class="fas fa-cog w-5"></i>
+                    <span class="sidebar-text">Settings</span>
+                </a>
+                <a href="#" class="flex items-center space-x-3 px-3 py-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                    <i class="fas fa-file-alt w-5"></i>
+                    <span class="sidebar-text">Reports</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div id="mainContent" class="transition-all duration-300" style="margin-left: 280px;">
+            <!-- Header -->
+            <header class="h-16 bg-card border-b border-border px-6 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <h1 class="text-xl font-semibold text-foreground">Dashboard</h1>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <!-- User Profile Dropdown -->
+                    <div class="relative">
+                        <button id="userMenuButton" class="flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-muted transition-colors" onclick="toggleUserMenu()">
+                            <div class="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-accent-foreground text-sm"></i>
+                            </div>
+                            <div class="text-left">
+                                <p class="text-sm font-medium text-foreground" data-bind="user.name">Admin User</p>
+                                <p class="text-xs text-muted-foreground">Administrator</p>
+                            </div>
+                            <i class="fas fa-chevron-down text-muted-foreground text-xs"></i>
+                        </button>
+
+                        <!-- Dropdown Menu -->
+                        <div id="userMenu" class="absolute right-0 top-full mt-2 w-48 bg-popover border border-border rounded-md shadow-lg hidden z-50">
+                            <div class="p-2">
+                                <button onclick="showChangePasswordModal()" class="w-full flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-muted text-left transition-colors">
+                                    <i class="fas fa-key text-muted-foreground"></i>
+                                    <span class="text-sm text-foreground">Change Password</span>
+                                </button>
+                                <div class="border-t border-border my-2"></div>
+                                <button onclick="logout()" class="w-full flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-destructive/10 text-left transition-colors text-destructive">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    <span class="text-sm">Logout</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <main class="p-6">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-card rounded-lg border border-border p-6 hover-lift">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Total Users</p>
+                                <p class="text-2xl font-bold text-foreground" data-mock="true">1,234</p>
+                            </div>
+                            <div class="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-users text-accent text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6 hover-lift">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Active Sessions</p>
+                                <p class="text-2xl font-bold text-foreground" data-mock="true">89</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-circle text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6 hover-lift">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">System Health</p>
+                                <p class="text-2xl font-bold text-green-600" data-mock="true">98%</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-heartbeat text-green-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card rounded-lg border border-border p-6 hover-lift">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Server Load</p>
+                                <p class="text-2xl font-bold text-foreground" data-mock="true">23%</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-server text-blue-600 text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Sections -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Recent Activity -->
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <h3 class="text-lg font-semibold text-foreground mb-4">Recent Activity</h3>
+                        <div class="space-y-4">
+                            <!-- @MAP: activities.map(activity => ( -->
+                            <div class="flex items-center space-x-3" data-mock="true">
+                                <div class="w-8 h-8 bg-accent/10 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-accent text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm text-foreground">New user registered</p>
+                                    <p class="text-xs text-muted-foreground">2 minutes ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3" data-mock="true">
+                                <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check text-green-600 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm text-foreground">System backup completed</p>
+                                    <p class="text-xs text-muted-foreground">5 minutes ago</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-3" data-mock="true">
+                                <div class="w-8 h-8 bg-yellow-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-exclamation-triangle text-yellow-600 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm text-foreground">Security scan detected anomaly</p>
+                                    <p class="text-xs text-muted-foreground">15 minutes ago</p>
+                                </div>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                    </div>
+
+                    <!-- System Status -->
+                    <div class="bg-card rounded-lg border border-border p-6">
+                        <h3 class="text-lg font-semibold text-foreground mb-4">System Status</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between" data-mock="true">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-sm text-foreground">Database</span>
+                                </div>
+                                <span class="text-sm text-green-600 font-medium">Online</span>
+                            </div>
+                            <div class="flex items-center justify-between" data-mock="true">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-sm text-foreground">API Services</span>
+                                </div>
+                                <span class="text-sm text-green-600 font-medium">Online</span>
+                            </div>
+                            <div class="flex items-center justify-between" data-mock="true">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                                    <span class="text-sm text-foreground">File Storage</span>
+                                </div>
+                                <span class="text-sm text-yellow-600 font-medium">Degraded</span>
+                            </div>
+                            <div class="flex items-center justify-between" data-mock="true">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                                    <span class="text-sm text-foreground">Email Service</span>
+                                </div>
+                                <span class="text-sm text-green-600 font-medium">Online</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: AdminDashboard -->
+
+    <!-- @COMPONENT: ChangePasswordModal [password change dialog] -->
+    <div id="changePasswordModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-card rounded-lg border border-border w-full max-w-md p-6 fade-in">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-semibold text-foreground">Change Password</h3>
+                <button onclick="hideChangePasswordModal()" class="text-muted-foreground hover:text-foreground">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form id="changePasswordForm" class="space-y-4">
+                <div>
+                    <label for="currentPassword" class="block text-sm font-medium text-foreground mb-2">Current Password</label>
+                    <input 
+                        type="password" 
+                        id="currentPassword" 
+                        class="w-full px-3 py-2.5 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                        data-mock="true"
+                    >
+                </div>
+
+                <div>
+                    <label for="newPassword" class="block text-sm font-medium text-foreground mb-2">New Password</label>
+                    <input 
+                        type="password" 
+                        id="newPassword" 
+                        class="w-full px-3 py-2.5 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                        data-mock="true"
+                    >
+                    <p class="text-xs text-muted-foreground mt-1">Must be at least 8 characters long</p>
+                </div>
+
+                <div>
+                    <label for="confirmPassword" class="block text-sm font-medium text-foreground mb-2">Confirm New Password</label>
+                    <input 
+                        type="password" 
+                        id="confirmPassword" 
+                        class="w-full px-3 py-2.5 border border-border rounded-md bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                        data-mock="true"
+                    >
+                </div>
+
+                <div class="flex space-x-3 pt-4">
+                    <button 
+                        type="button" 
+                        onclick="hideChangePasswordModal()" 
+                        class="flex-1 px-4 py-2.5 border border-border rounded-md text-muted-foreground hover:bg-muted transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="flex-1 px-4 py-2.5 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                        data-event="click:handlePasswordChange"
+                    >
+                        Update Password
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: ChangePasswordModal -->
+
+    <!-- @COMPONENT: Toast [notification system] -->
+    <div id="toast" class="toast">
+        <div class="bg-card border border-border rounded-md shadow-lg p-4 min-w-72">
+            <div class="flex items-center space-x-3">
+                <div id="toastIcon" class="flex-shrink-0">
+                    <i class="fas fa-check-circle text-green-600"></i>
+                </div>
+                <div>
+                    <p id="toastTitle" class="font-medium text-foreground">Success</p>
+                    <p id="toastMessage" class="text-sm text-muted-foreground">Action completed successfully</p>
+                </div>
+                <button onclick="hideToast()" class="flex-shrink-0 text-muted-foreground hover:text-foreground">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: Toast -->
+
+    <script>
+        (function() {
+            // @STATE: isLoggedIn:boolean = false
+            // @STATE: sidebarCollapsed:boolean = false
+            // @STATE: userMenuOpen:boolean = false
+            
+            let isLoggedIn = false;
+            let sidebarCollapsed = false;
+            let userMenuOpen = false;
+
+            // Login form handling
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                handleLogin();
+            });
+
+            // Change password form handling
+            document.getElementById('changePasswordForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                handlePasswordChange();
+            });
+
+            // Sidebar toggle functionality
+            document.getElementById('sidebarToggle').addEventListener('click', function() {
+                toggleSidebar();
+            });
+
+            // Click outside to close user menu
+            document.addEventListener('click', function(e) {
+                const userMenu = document.getElementById('userMenu');
+                const userMenuButton = document.getElementById('userMenuButton');
+                
+                if (!userMenuButton.contains(e.target) && !userMenu.contains(e.target)) {
+                    userMenu.classList.add('hidden');
+                    userMenuOpen = false;
+                }
+            });
+
+            // Login functionality
+            window.handleLogin = function() {
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                const loginButton = document.getElementById('loginButtonText');
+                const spinner = document.getElementById('loginSpinner');
+
+                // Basic validation
+                clearErrors();
+                let hasErrors = false;
+
+                if (!username) {
+                    showError('usernameError');
+                    hasErrors = true;
+                }
+
+                if (!password) {
+                    showError('passwordError');
+                    hasErrors = true;
+                }
+
+                if (hasErrors) return;
+
+                // Show loading state
+                loginButton.textContent = 'Signing In...';
+                spinner.classList.remove('hidden');
+
+                // Simulate API call
+                setTimeout(() => {
+                    if (username === 'admin' && password === 'admin123') {
+                        isLoggedIn = true;
+                        showDashboard();
+                        showToast('Welcome back!', 'Login successful', 'success');
+                    } else {
+                        showToast('Invalid credentials', 'Please check your username and password', 'error');
+                    }
+
+                    // Reset button state
+                    loginButton.textContent = 'Sign In';
+                    spinner.classList.add('hidden');
+                }, 1500);
+                
+                // TODO: Implement JWT token storage and API authentication
+            };
+
+            // Password toggle functionality
+            window.togglePassword = function() {
+                const passwordInput = document.getElementById('password');
+                const toggleIcon = document.getElementById('passwordToggleIcon');
+                
+                if (passwordInput.type === 'password') {
+                    passwordInput.type = 'text';
+                    toggleIcon.classList.remove('fa-eye');
+                    toggleIcon.classList.add('fa-eye-slash');
+                } else {
+                    passwordInput.type = 'password';
+                    toggleIcon.classList.remove('fa-eye-slash');
+                    toggleIcon.classList.add('fa-eye');
+                }
+            };
+
+            // Show dashboard
+            function showDashboard() {
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminDashboard').classList.remove('hidden');
+            }
+
+            // Sidebar toggle
+            function toggleSidebar() {
+                const sidebar = document.getElementById('sidebar');
+                const mainContent = document.getElementById('mainContent');
+                const sidebarTexts = document.querySelectorAll('.sidebar-text');
+                const toggleIcon = document.getElementById('sidebarToggle').querySelector('i');
+                
+                sidebarCollapsed = !sidebarCollapsed;
+                
+                if (sidebarCollapsed) {
+                    sidebar.style.width = '64px';
+                    mainContent.style.marginLeft = '64px';
+                    sidebarTexts.forEach(text => text.style.display = 'none');
+                    document.getElementById('sidebarLogo').querySelector('h2').style.display = 'none';
+                    toggleIcon.classList.remove('fa-chevron-left');
+                    toggleIcon.classList.add('fa-chevron-right');
+                } else {
+                    sidebar.style.width = '280px';
+                    mainContent.style.marginLeft = '280px';
+                    setTimeout(() => {
+                        sidebarTexts.forEach(text => text.style.display = 'inline');
+                        document.getElementById('sidebarLogo').querySelector('h2').style.display = 'block';
+                    }, 150);
+                    toggleIcon.classList.remove('fa-chevron-right');
+                    toggleIcon.classList.add('fa-chevron-left');
+                }
+            }
+
+            // User menu toggle
+            window.toggleUserMenu = function() {
+                const userMenu = document.getElementById('userMenu');
+                userMenuOpen = !userMenuOpen;
+                
+                if (userMenuOpen) {
+                    userMenu.classList.remove('hidden');
+                } else {
+                    userMenu.classList.add('hidden');
+                }
+            };
+
+            // Show change password modal
+            window.showChangePasswordModal = function() {
+                document.getElementById('changePasswordModal').classList.remove('hidden');
+                document.getElementById('userMenu').classList.add('hidden');
+                userMenuOpen = false;
+            };
+
+            // Hide change password modal
+            window.hideChangePasswordModal = function() {
+                document.getElementById('changePasswordModal').classList.add('hidden');
+                document.getElementById('changePasswordForm').reset();
+            };
+
+            // Handle password change
+            window.handlePasswordChange = function() {
+                const currentPassword = document.getElementById('currentPassword').value;
+                const newPassword = document.getElementById('newPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+
+                // Basic validation
+                if (!currentPassword || !newPassword || !confirmPassword) {
+                    showToast('Missing fields', 'Please fill in all password fields', 'error');
+                    return;
+                }
+
+                if (newPassword.length < 8) {
+                    showToast('Invalid password', 'New password must be at least 8 characters', 'error');
+                    return;
+                }
+
+                if (newPassword !== confirmPassword) {
+                    showToast('Password mismatch', 'New passwords do not match', 'error');
+                    return;
+                }
+
+                // Simulate API call
+                setTimeout(() => {
+                    hideChangePasswordModal();
+                    showToast('Password updated', 'Your password has been changed successfully', 'success');
+                }, 1000);
+                
+                // TODO: Implement secure password change API call
+            };
+
+            // Logout functionality
+            window.logout = function() {
+                if (confirm('Are you sure you want to logout?')) {
+                    isLoggedIn = false;
+                    document.getElementById('adminDashboard').classList.add('hidden');
+                    document.getElementById('loginPage').classList.remove('hidden');
+                    document.getElementById('loginForm').reset();
+                    showToast('Logged out', 'You have been successfully logged out', 'success');
+                    
+                    // TODO: Clear JWT tokens and session data
+                }
+            };
+
+            // Toast notification system
+            window.showToast = function(title, message, type = 'success') {
+                const toast = document.getElementById('toast');
+                const toastIcon = document.getElementById('toastIcon');
+                const toastTitle = document.getElementById('toastTitle');
+                const toastMessage = document.getElementById('toastMessage');
+
+                // Set icon and color based on type
+                if (type === 'success') {
+                    toastIcon.innerHTML = '<i class="fas fa-check-circle text-green-600"></i>';
+                } else if (type === 'error') {
+                    toastIcon.innerHTML = '<i class="fas fa-exclamation-circle text-red-600"></i>';
+                } else if (type === 'warning') {
+                    toastIcon.innerHTML = '<i class="fas fa-exclamation-triangle text-yellow-600"></i>';
+                }
+
+                toastTitle.textContent = title;
+                toastMessage.textContent = message;
+
+                toast.classList.add('show');
+
+                // Auto hide after 4 seconds
+                setTimeout(() => {
+                    hideToast();
+                }, 4000);
+            };
+
+            window.hideToast = function() {
+                document.getElementById('toast').classList.remove('show');
+            };
+
+            // Error handling utilities
+            function showError(elementId) {
+                document.getElementById(elementId).classList.remove('hidden');
+            }
+
+            function clearErrors() {
+                document.getElementById('usernameError').classList.add('hidden');
+                document.getElementById('passwordError').classList.add('hidden');
+            }
+
+            // Responsive sidebar handling
+            function handleResize() {
+                if (window.innerWidth < 1024 && !sidebarCollapsed) {
+                    toggleSidebar();
+                }
+            }
+
+            window.addEventListener('resize', handleResize);
+            handleResize(); // Check on initial load
+        })();
+    </script>
+</body>
+</html>
